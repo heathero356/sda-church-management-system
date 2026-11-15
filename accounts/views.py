@@ -62,8 +62,10 @@ def _pages():
 
 
 def _show(request, role):
-    return render(request, 'dashboard.html', {'page': _pages()[role], 'dashboard_role': role})
-
+    page = _pages()[role]
+    # Only show sections that are built (they have a link)
+    page['cards'] = [card for card in page['cards'] if card['url']]
+    return render(request, 'dashboard.html', {'page': page, 'dashboard_role': role})
 
 @login_required
 def home(request):

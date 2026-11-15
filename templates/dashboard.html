@@ -33,4 +33,7 @@
       </div>
     {% endfor %}
   </div>
+    {% if not page.cards %}
+    <p class="text-muted">Nothing here yet. These sections are still being built.</p>
+  {% endif %}
 {% endblock %}
