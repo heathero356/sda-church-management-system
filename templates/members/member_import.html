@@ -1,0 +1,59 @@
+{% extends 'layout.html' %}
+{% block title %}Import members | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Import members from a spreadsheet</h1>
+    <a href="{% url 'member_list' %}" class="btn btn-outline-secondary">Back to members</a>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body p-4">
+      <p class="mb-2">Upload your existing member list as a <strong>.csv</strong> or <strong>.xlsx</strong> file.
+        The first row must contain column headings.</p>
+      <ul class="mb-3">
+        <li>Required columns: <code>first_name</code>, <code>last_name</code>, <code>gender</code> (M or F), <code>phone</code>.</li>
+        <li>Optional: date_of_birth, marital_status, email, residence, joined_date, baptism_date.</li>
+        <li>Dates can be written 2015-06-20 or 20/06/2015.</li>
+        <li>Rows that are invalid or already registered are skipped and listed below, so you can correct them.</li>
+      </ul>
+      <a href="{% url 'member_import_template' %}" class="btn btn-sm btn-outline-primary">Download template (.csv)</a>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body p-4">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <label for="{{ form.file.id_for_label }}" class="form-label">{{ form.file.label }}</label>
+        {{ form.file }}
+        {% for error in form.file.errors %}
+          <div class="text-danger small mt-1">{{ error }}</div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary mt-3">Import</button>
+      </form>
+    </div>
+  </div>
+
+  {% if result %}
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4">
+        <h2 class="h5">Import result</h2>
+        <p class="mb-2"><span class="badge bg-success">{{ result.created }}</span> member{{ result.created|pluralize }} imported,
+          <span class="badge bg-warning text-dark">{{ result.skipped|length }}</span> row{{ result.skipped|length|pluralize }} skipped.</p>
+        {% if result.skipped %}
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light"><tr><th>Row</th><th>Name</th><th>Why it was skipped</th></tr></thead>
+              <tbody>
+                {% for row, name, reason in result.skipped %}
+                  <tr><td>{{ row }}</td><td>{{ name }}</td><td>{{ reason }}</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

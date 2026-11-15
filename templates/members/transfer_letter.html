@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}Transfer letter {{ transfer.reference }}{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width: 820px;">
+  <div class="d-print-none d-flex gap-2 mb-3">
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print letter</button>
+    <a href="{% url 'member_detail' member.pk %}" class="btn btn-outline-secondary">Back to member</a>
+  </div>
+
+  <div class="bg-white border shadow-sm p-5">
+    <div class="text-center mb-4">
+      <h1 class="h4 mb-1">{{ church_name }}</h1>
+      <div class="text-muted">Office of the Church Clerk</div>
+      <hr>
+    </div>
+
+    <div class="d-flex justify-content-between mb-4">
+      <div><strong>Ref:</strong> {{ transfer.reference }}</div>
+      <div><strong>Date:</strong> {{ transfer.transfer_date }}</div>
+    </div>
+
+    <p class="mb-1">The Church Clerk</p>
+    <p class="mb-4"><strong>{{ transfer.church }}</strong></p>
+
+    <p class="mb-3">Dear Sir/Madam,</p>
+    <h2 class="h6 text-uppercase mb-3">Re: Transfer of church membership &mdash; {{ member.full_name }} ({{ member.member_number }})</h2>
+
+    <p>
+      This letter confirms that <strong>{{ member.full_name }}</strong> has been a member of
+      {{ church_name }} since {{ member.joined_date }}{% if member.baptism_date %}, and was baptised on
+      {{ member.baptism_date }}{% endif %}.
+    </p>
+    <p>
+      {% if transfer.reason %}For the following reason: {{ transfer.reason }}. {% endif %}
+      {{ member.first_name }} is transferring to your church with effect from
+      <strong>{{ transfer.transfer_date }}</strong>. We kindly ask that you receive
+      {{ member.first_name }} into your fellowship and notify us once the transfer has been accepted,
+      so that our membership records can be updated.
+    </p>
+    <p>Yours in Christian service,</p>
+
+    <div class="row mt-5 pt-4">
+      <div class="col-6">
+        <div class="border-top pt-1">Church Clerk</div>
+      </div>
+      <div class="col-6">
+        <div class="border-top pt-1">Pastor / Elder</div>
+      </div>
+    </div>
+
+    {% if transfer.recorded_by %}
+      <p class="text-muted small mt-5 mb-0">Prepared by: {{ transfer.recorded_by.get_full_name|default:transfer.recorded_by.username }}</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

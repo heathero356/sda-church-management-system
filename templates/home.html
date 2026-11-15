@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Home | SDA Church Management System{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-4">
+      <h1 class="h4">Welcome, {{ user.get_full_name|default:user.username }}</h1>
+      <p class="text-muted mb-4">You are signed in as <strong>{{ user.get_role_display }}</strong>.</p>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-secondary">Sign out</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

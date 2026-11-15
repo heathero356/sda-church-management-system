@@ -1,0 +1,96 @@
+{% extends 'layout.html' %}
+{% block title %}{{ member.full_name }} | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-0">{{ member.full_name }}</h1>
+      <span class="text-muted">{{ member.member_number }}</span>
+      <span class="badge ms-2 {% if member.status == 'active' %}bg-success{% elif member.status == 'inactive' %}bg-warning text-dark{% elif member.status == 'transferred' %}bg-info text-dark{% else %}bg-secondary{% endif %}">
+        {{ member.get_status_display }}
+      </span>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'member_list' %}" class="btn btn-outline-secondary">Back to members</a>
+      {% if can_transfer_out %}
+        <a href="{% url 'member_transfer_out' member.pk %}" class="btn btn-outline-primary">Transfer out</a>
+      {% endif %}
+      {% if can_edit %}
+        <a href="{% url 'member_edit' member.pk %}" class="btn btn-primary">Edit</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-8">
+      <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+          <h2 class="h5 mb-3">Personal details</h2>
+          <dl class="row mb-0">
+            <dt class="col-sm-4">Gender</dt><dd class="col-sm-8">{{ member.get_gender_display }}</dd>
+            <dt class="col-sm-4">Date of birth</dt><dd class="col-sm-8">{{ member.date_of_birth|default:"-" }}</dd>
+            <dt class="col-sm-4">Marital status</dt><dd class="col-sm-8">{{ member.get_marital_status_display }}</dd>
+            <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{{ member.phone }}</dd>
+            <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ member.email|default:"-" }}</dd>
+            <dt class="col-sm-4">Residence</dt><dd class="col-sm-8">{{ member.residence|default:"-" }}</dd>
+            <dt class="col-sm-4">Date joined church</dt><dd class="col-sm-8">{{ member.joined_date }}</dd>
+            <dt class="col-sm-4">Baptism date</dt><dd class="col-sm-8">{{ member.baptism_date|default:"-" }}</dd>
+            <dt class="col-sm-4">Ministries</dt>
+            <dd class="col-sm-8">
+              {% for d in member.departments.all %}
+                <span class="badge bg-primary-subtle text-primary-emphasis border">{{ d.name }}</span>
+              {% empty %}-{% endfor %}
+            </dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="card shadow-sm border-0 mt-3">
+        <div class="card-body p-4">
+          <h2 class="h5 mb-3">Transfer history</h2>
+          {% if transfers %}
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead class="table-light">
+                  <tr><th>Date</th><th>Type</th><th>Church</th><th>Reason</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {% for t in transfers %}
+                    <tr>
+                      <td>{{ t.transfer_date }}</td>
+                      <td>{{ t.get_direction_display }}</td>
+                      <td>{{ t.church }}</td>
+                      <td>{{ t.reason|default:"-" }}</td>
+                      <td class="text-end">
+                        {% if can_edit and t.direction == 'out' %}
+                          <a href="{% url 'transfer_letter' t.pk %}" class="btn btn-sm btn-outline-secondary">Letter</a>
+                        {% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="text-muted mb-0">No transfers recorded.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if can_edit %}
+      <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+          <div class="card-body p-4">
+            <h2 class="h5 mb-3">Change status</h2>
+            <form method="post" action="{% url 'member_status' member.pk %}">
+              {% csrf_token %}
+              <div class="mb-3">{{ status_form.status }}</div>
+              <button type="submit" class="btn btn-outline-primary w-100">Update status</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

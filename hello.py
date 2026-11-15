@@ -1,0 +1,1 @@
+print("My SDA Church Management System is starting!")

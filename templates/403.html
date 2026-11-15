@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Access denied | SDA Church Management System{% endblock %}
+
+{% block content %}
+<div class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
+  <div class="card shadow-sm border-0 text-center" style="max-width: 460px; width: 100%;">
+    <div class="card-body p-4">
+      <h1 class="h4 mb-2">Access denied</h1>
+      <p class="text-muted">Your role does not have permission to open this page.</p>
+      <a href="{% url 'home' %}" class="btn btn-primary">Back to my dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
