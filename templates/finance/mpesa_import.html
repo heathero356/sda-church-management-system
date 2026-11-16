@@ -1,0 +1,57 @@
+{% extends 'layout.html' %}
+{% block title %}Import M-Pesa statement | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Import an M-Pesa statement</h1>
+    <a href="{% url 'mpesa_list' %}" class="btn btn-outline-secondary">Back to payments</a>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body p-4">
+      <p class="mb-2">Upload the church's M-Pesa statement as a <strong>.csv</strong> or <strong>.xlsx</strong> file. The first row must have column headings.</p>
+      <ul class="mb-3">
+        <li>Required columns: <code>transaction_code</code>, <code>date_time</code>, <code>amount</code>.</li>
+        <li>Optional: <code>phone</code>, <code>name</code>, <code>account_reference</code> (the giving code, e.g. TITHE).</li>
+        <li>A payment is matched automatically when its phone number belongs to exactly one member and its reference is a giving code. The rest wait on the "Needs matching" list.</li>
+        <li>Importing the same file twice is safe. A transaction code already recorded is skipped.</li>
+      </ul>
+      <a href="{% url 'mpesa_import_template' %}" class="btn btn-sm btn-outline-primary">Download template (.csv)</a>
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body p-4">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        <label for="{{ form.file.id_for_label }}" class="form-label">{{ form.file.label }}</label>
+        {{ form.file }}
+        {% for error in form.file.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+        <button type="submit" class="btn btn-primary mt-3">Import</button>
+      </form>
+    </div>
+  </div>
+
+  {% if result %}
+    <div class="card shadow-sm border-0">
+      <div class="card-body p-4">
+        <h2 class="h5">Import result</h2>
+        <p class="mb-2">
+          <span class="badge bg-success">{{ result.matched }}</span> matched automatically,
+          <span class="badge bg-warning text-dark">{{ result.unmatched }}</span> need matching,
+          <span class="badge bg-secondary">{{ result.duplicates }}</span> already recorded,
+          <span class="badge bg-danger">{{ result.errors|length }}</span> with problems.
+        </p>
+        {% if result.unmatched %}<a href="{% url 'mpesa_list' %}" class="btn btn-sm btn-warning mb-3">Match them now</a>{% endif %}
+        {% if result.errors %}
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead class="table-light"><tr><th>Row</th><th>Code</th><th>Problem</th></tr></thead>
+              <tbody>{% for row, code, why in result.errors %}<tr><td>{{ row }}</td><td>{{ code }}</td><td>{{ why }}</td></tr>{% endfor %}</tbody>
+            </table>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

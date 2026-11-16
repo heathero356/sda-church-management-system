@@ -1,0 +1,12 @@
+{% extends 'layout.html' %}
+{% block title %}Not linked | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <div class="card shadow-sm border-0 text-center mx-auto" style="max-width: 520px;">
+    <div class="card-body p-4">
+      <h1 class="h4 mb-2">Your login isn't linked to a member record yet</h1>
+      <p class="text-muted">Please ask the Church Clerk to link your account to your membership record. After that you can see your giving and update your contact details here.</p>
+      <a href="{% url 'home' %}" class="btn btn-primary">Back to my dashboard</a>
+    </div>
+  </div>
+{% endblock %}

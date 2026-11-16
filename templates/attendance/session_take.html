@@ -1,0 +1,80 @@
+{% extends 'layout.html' %}
+{% block title %}Take attendance | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <h1 class="h3 mb-1">Take attendance</h1>
+  <p class="text-muted mb-3">{{ session.name }}, {{ session.date }}. Tick everyone who was present.</p>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-body">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-5"><input type="text" id="filter" class="form-control" placeholder="Type to find a member"></div>
+          <div class="col-md-4 d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary" id="all">Tick all shown</button>
+            <button type="button" class="btn btn-outline-secondary" id="none">Clear all shown</button>
+          </div>
+          <div class="col-md-3 text-md-end"><strong id="count">0</strong> of {{ members|length }} ticked</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light"><tr><th style="width:60px">Present</th><th>Member no.</th><th>Name</th><th>Status</th></tr></thead>
+          <tbody id="rows">
+            {% for m in members %}
+              <tr data-name="{{ m.full_name|lower }} {{ m.member_number|lower }}">
+                <td><input type="checkbox" class="form-check-input" name="present" value="{{ m.pk }}" id="m{{ m.pk }}" {% if m.pk in present_ids %}checked{% endif %}></td>
+                <td><label for="m{{ m.pk }}">{{ m.member_number }}</label></td>
+                <td><label for="m{{ m.pk }}">{{ m.full_name }}</label></td>
+                <td>{{ m.get_status_display }}</td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No members to list for this date.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-body" style="max-width: 320px;">
+        <label for="visitors" class="form-label">Number of visitors</label>
+        <input type="number" min="0" name="visitors" id="visitors" value="{{ session.visitors }}" class="form-control">
+        <div class="form-text">Visitors are counted, not named.</div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Save attendance</button>
+      <a href="{% url 'session_list' %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+
+  <script>
+    (function () {
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#rows tr[data-name]'));
+      var boxes = function () { return document.querySelectorAll('#rows input[type=checkbox]'); };
+      var count = document.getElementById('count');
+      function update() {
+        var n = 0; boxes().forEach(function (b) { if (b.checked) n++; });
+        count.textContent = n;
+      }
+      function visibleBoxes() {
+        return rows.filter(function (r) { return r.style.display !== 'none'; })
+                   .map(function (r) { return r.querySelector('input[type=checkbox]'); });
+      }
+      document.getElementById('filter').addEventListener('input', function (e) {
+        var q = e.target.value.toLowerCase();
+        rows.forEach(function (r) { r.style.display = r.dataset.name.indexOf(q) === -1 ? 'none' : ''; });
+      });
+      document.getElementById('all').addEventListener('click', function () { visibleBoxes().forEach(function (b) { b.checked = true; }); update(); });
+      document.getElementById('none').addEventListener('click', function () { visibleBoxes().forEach(function (b) { b.checked = false; }); update(); });
+      document.getElementById('rows').addEventListener('change', update);
+      update();
+    })();
+  </script>
+{% endblock %}

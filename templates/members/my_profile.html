@@ -1,0 +1,25 @@
+{% extends 'layout.html' %}
+{% block title %}My profile | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-0">{{ member.full_name }}</h1>
+      <span class="text-muted">{{ member.member_number }}</span>
+    </div>
+    <a href="{% url 'my_profile_edit' %}" class="btn btn-primary">Update my contact details</a>
+  </div>
+
+  <div class="card shadow-sm border-0" style="max-width: 760px;">
+    <div class="card-body p-4">
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{{ member.phone }}</dd>
+        <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ member.email|default:"-" }}</dd>
+        <dt class="col-sm-4">Residence</dt><dd class="col-sm-8">{{ member.residence|default:"-" }}</dd>
+        <dt class="col-sm-4">Date joined church</dt><dd class="col-sm-8">{{ member.joined_date }}</dd>
+        <dt class="col-sm-4">Ministries</dt>
+        <dd class="col-sm-8">{% for d in member.departments.all %}<span class="badge bg-primary-subtle text-primary-emphasis border">{{ d.name }}</span> {% empty %}-{% endfor %}</dd>
+      </dl>
+    </div>
+  </div>
+{% endblock %}

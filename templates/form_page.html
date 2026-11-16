@@ -1,0 +1,32 @@
+{% extends 'layout.html' %}
+{% block title %}{{ title }} | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <h1 class="h3 mb-1">{{ title }}</h1>
+  {% if intro %}<p class="text-muted mb-3">{{ intro }}</p>{% endif %}
+
+  <div class="card shadow-sm border-0">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{% for error in form.non_field_errors %}{{ error }}{% endfor %}</div>
+        {% endif %}
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="col-md-6">
+              <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+              {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary">{{ submit_label|default:"Save" }}</button>
+          <a href="{% url cancel_url %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

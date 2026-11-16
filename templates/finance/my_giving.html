@@ -1,0 +1,53 @@
+{% extends 'layout.html' %}
+{% block title %}My giving | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-0">My giving</h1>
+      <span class="text-muted">{{ member.full_name }} ({{ member.member_number }})</span>
+    </div>
+    <form method="get" class="d-flex align-items-center gap-2">
+      <label for="year" class="form-label mb-0">Year</label>
+      <select name="year" id="year" class="form-select" onchange="this.form.submit()">
+        {% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-5">
+      <div class="card shadow-sm border-0 h-100"><div class="card-body p-4">
+        <div class="text-muted">Total in {{ year }}</div>
+        <div class="display-6 mb-3">KES {{ year_total|floatformat:"2g" }}</div>
+        {% for row in by_category %}
+          <div class="d-flex justify-content-between border-top py-2">
+            <span>{{ row.category__name }}</span><strong>KES {{ row.total|floatformat:"2g" }}</strong>
+          </div>
+        {% endfor %}
+      </div></div>
+    </div>
+    <div class="col-md-7">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead class="table-light"><tr><th>Date</th><th>Category</th><th>Paid by</th><th class="text-end">Amount (KES)</th><th></th></tr></thead>
+            <tbody>
+              {% for c in records %}
+                <tr>
+                  <td>{{ c.date_given }}</td>
+                  <td>{{ c.category.name }}</td>
+                  <td>{{ c.get_method_display }}</td>
+                  <td class="text-end">{{ c.amount|floatformat:"2g" }}</td>
+                  <td class="text-end"><a href="{% url 'my_receipt' c.pk %}" class="btn btn-sm btn-outline-secondary">Receipt</a></td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="5" class="text-center text-muted py-4">No giving recorded for {{ year }}.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock %}

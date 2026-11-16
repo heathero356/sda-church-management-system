@@ -1,0 +1,77 @@
+{% extends 'layout.html' %}
+{% block title %}Giving records | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h1 class="h3 mb-0">Giving records</h1>
+      <p class="text-muted mb-0">{{ count }} record{{ count|pluralize }}, total <strong>KES {{ total|floatformat:"2g" }}</strong> (voided records not counted)</p>
+    </div>
+    <a href="{% url 'contribution_create' %}" class="btn btn-primary">+ Record giving</a>
+  </div>
+
+  <form method="get" class="card card-body shadow-sm border-0 mb-3">
+    <div class="row g-2">
+      <div class="col-md-4">
+        <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Member, receipt no. or M-Pesa code">
+      </div>
+      <div class="col-md-2">
+        <select name="category" class="form-select">
+          <option value="">All categories</option>
+          {% for c in categories %}<option value="{{ c.pk }}" {% if c.pk|stringformat:"s" == category %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <select name="method" class="form-select">
+          <option value="">Any method</option>
+          {% for value, label in methods %}<option value="{{ value }}" {% if value == method %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2"><input type="date" name="from" value="{{ date_from }}" class="form-control" title="From"></div>
+      <div class="col-md-2"><input type="date" name="to" value="{{ date_to }}" class="form-control" title="To"></div>
+      <div class="col-12 d-flex align-items-center gap-3">
+        <div class="form-check mb-0">
+          <input class="form-check-input" type="checkbox" name="void" value="1" id="void" {% if show_void %}checked{% endif %}>
+          <label class="form-check-label" for="void">Show voided records</label>
+        </div>
+        <button type="submit" class="btn btn-primary">Search</button>
+        <a href="{% url 'contribution_list' %}" class="btn btn-outline-secondary">Reset</a>
+      </div>
+    </div>
+  </form>
+
+  <div class="card shadow-sm border-0">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Receipt</th><th>Date</th><th>Member</th><th>Category</th><th>Method</th><th class="text-end">Amount (KES)</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for c in page_obj %}
+            <tr {% if c.is_void %}class="text-decoration-line-through text-muted"{% endif %}>
+              <td>{{ c.receipt_number }}{% if c.is_void %} <span class="badge bg-danger">Void</span>{% endif %}</td>
+              <td>{{ c.date_given }}</td>
+              <td>{{ c.member.full_name }} <span class="text-muted small">{{ c.member.member_number }}</span></td>
+              <td>{{ c.category.name }}</td>
+              <td>{{ c.get_method_display }}</td>
+              <td class="text-end">{{ c.amount|floatformat:"2g" }}</td>
+              <td class="text-end"><a href="{% url 'contribution_detail' c.pk %}" class="btn btn-sm btn-outline-primary">Receipt</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="text-center text-muted py-4">No records found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="mt-3" aria-label="Pages">
+      <ul class="pagination justify-content-center mb-0">
+        {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% endblock %}

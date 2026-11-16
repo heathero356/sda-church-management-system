@@ -353,3 +353,36 @@ class ImportTests(TestCase):
         self.client.login(username='treasurer', password='Pass12345!')
         self.assertEqual(self.client.get(reverse('member_import')).status_code, 403)
         self.assertEqual(self.client.get(reverse('member_import_template')).status_code, 403)
+
+
+class LoginLinkTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        User.objects.create_user('clerk', password='Pass12345!', role='clerk')
+        cls.alice = User.objects.create_user('alice', password='Pass12345!', role='member')
+        cls.treasurer = User.objects.create_user('treasurer', password='Pass12345!', role='treasurer')
+
+    def setUp(self):
+        self.client.login(username='clerk', password='Pass12345!')
+
+    def test_clerk_links_a_member_login_when_registering(self):
+        self.client.post(reverse('member_create'), form_data(login_account=self.alice.pk))
+        self.assertEqual(Member.objects.get(first_name='John').user, self.alice)
+        self.assertEqual(self.alice.linked_member.first_name, 'John')
+
+    def test_clerk_can_unlink_again(self):
+        member = make_member(user=self.alice)
+        self.client.post(reverse('member_edit', args=[member.pk]),
+                         form_data(first_name='Grace', last_name='Mwangi', phone='0712345678', login_account=''))
+        member.refresh_from_db()
+        self.assertIsNone(member.user)
+
+    def test_only_free_member_logins_are_offered(self):
+        make_member(user=self.alice)
+        form = MemberForm()
+        self.assertEqual(list(form.fields['login_account'].queryset), [])      # alice taken, treasurer is not a Member login
+        self.assertFalse(MemberForm(form_data(login_account=self.treasurer.pk)).is_valid())
+
+    def test_a_login_cannot_be_linked_to_two_members(self):
+        make_member(user=self.alice)
+        self.assertFalse(MemberForm(form_data(login_account=self.alice.pk)).is_valid())

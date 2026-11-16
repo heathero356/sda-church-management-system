@@ -1,0 +1,65 @@
+{% extends 'layout.html' %}
+{% block title %}Attendance reports | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Attendance reports</h1>
+    <form method="get">
+      <select name="kind" class="form-select" onchange="this.form.submit()">
+        {% for value, label in kinds %}<option value="{{ value }}" {% if value == kind %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  <p class="text-muted">Only approved registers are counted.</p>
+
+  {% if not summary %}
+    <div class="alert alert-info">No approved registers of this type yet. Take attendance, then open the session and click "Approve and lock".</div>
+  {% else %}
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Sessions</div><div class="h3 mb-0">{{ summary.sessions }}</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Average present</div><div class="h3 mb-0">{{ summary.average }}</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Highest / lowest</div><div class="h3 mb-0">{{ summary.highest }} / {{ summary.lowest }}</div></div></div></div>
+      <div class="col-6 col-md-3"><div class="card shadow-sm border-0"><div class="card-body"><div class="text-muted small">Visitors in total</div><div class="h3 mb-0">{{ summary.visitors }}</div></div></div></div>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-body">
+        <h2 class="h5 mb-3">Trend (latest {{ trend|length }} sessions)</h2>
+        {% for row in trend %}
+          <div class="d-flex align-items-center gap-3 mb-2">
+            <div style="width: 130px;" class="small">{{ row.session.date|date:"j M Y" }}</div>
+            <div class="progress flex-fill" style="height: 22px;" role="progressbar" aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100">
+              <div class="progress-bar" style="width: {{ row.percent }}%">{{ row.percent }}%</div>
+            </div>
+            <div style="width: 110px;" class="small text-end">{{ row.present }} of {{ row.eligible }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+      <div class="card-body pb-0">
+        <h2 class="h5">Member engagement</h2>
+        <p class="text-muted small">Share of approved sessions each member attended since joining. Lowest first.</p>
+      </div>
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead class="table-light"><tr><th>Member</th><th class="text-center">Attended</th><th style="width: 40%;">Rate</th></tr></thead>
+          <tbody>
+            {% for row in engagement %}
+              <tr>
+                <td>{{ row.member.full_name }} <span class="text-muted small">{{ row.member.member_number }}</span></td>
+                <td class="text-center">{{ row.attended }} of {{ row.possible }}</td>
+                <td>
+                  <div class="progress" style="height: 16px;" role="progressbar" aria-valuenow="{{ row.percent }}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar {% if row.percent < 40 %}bg-danger{% elif row.percent < 70 %}bg-warning{% else %}bg-success{% endif %}" style="width: {{ row.percent }}%">{{ row.percent }}%</div>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

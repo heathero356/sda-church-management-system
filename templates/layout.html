@@ -1,12 +1,22 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<nav class="navbar navbar-dark brand-bar">
+<nav class="navbar navbar-dark brand-bar d-print-none">
   <div class="container">
     <a class="navbar-brand" href="{% url 'home' %}">SDA Church Management System</a>
     <div class="d-flex align-items-center gap-3">
       {% if user.role == 'clerk' or user.role == 'treasurer' or user.role == 'pastor' %}
         <a class="text-white text-decoration-none" href="{% url 'member_list' %}">Members</a>
+      {% endif %}
+      {% if user.role == 'treasurer' %}
+        <a class="text-white text-decoration-none" href="{% url 'finance_home' %}">Finance</a>
+      {% endif %}
+      {% if user.role == 'pastor' %}
+        <a class="text-white text-decoration-none" href="{% url 'session_list' %}">Attendance</a>
+      {% endif %}
+      {% if user.linked_member %}
+        <a class="text-white text-decoration-none" href="{% url 'my_giving' %}">My giving</a>
+        <a class="text-white text-decoration-none" href="{% url 'my_profile' %}">My profile</a>
       {% endif %}
       <span class="badge bg-light text-dark">{{ user.get_role_display }}</span>
       <span class="text-white d-none d-sm-inline">{{ user.get_full_name|default:user.username }}</span>

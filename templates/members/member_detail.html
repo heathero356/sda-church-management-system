@@ -35,6 +35,9 @@
             <dt class="col-sm-4">Residence</dt><dd class="col-sm-8">{{ member.residence|default:"-" }}</dd>
             <dt class="col-sm-4">Date joined church</dt><dd class="col-sm-8">{{ member.joined_date }}</dd>
             <dt class="col-sm-4">Baptism date</dt><dd class="col-sm-8">{{ member.baptism_date|default:"-" }}</dd>
+            {% if can_edit %}
+              <dt class="col-sm-4">Login account</dt><dd class="col-sm-8">{{ member.user.username|default:"Not linked" }}</dd>
+            {% endif %}
             <dt class="col-sm-4">Ministries</dt>
             <dd class="col-sm-8">
               {% for d in member.departments.all %}
@@ -77,6 +80,19 @@
         </div>
       </div>
     </div>
+
+    {% if giving %}
+      <div class="col-lg-4">
+        <div class="card shadow-sm border-0">
+          <div class="card-body p-4">
+            <h2 class="h5 mb-3">Giving this year</h2>
+            <p class="display-6 mb-1">KES {{ giving.total|floatformat:"2g" }}</p>
+            <p class="text-muted">{{ giving.count }} record{{ giving.count|pluralize }}</p>
+            <a href="{% url 'contribution_list' %}?q={{ member.member_number }}" class="btn btn-sm btn-outline-primary">See records</a>
+          </div>
+        </div>
+      </div>
+    {% endif %}
 
     {% if can_edit %}
       <div class="col-lg-4">

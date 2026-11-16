@@ -1,0 +1,66 @@
+{% extends 'layout.html' %}
+{% block title %}Finance | SDA Church Management System{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Finance summary</h1>
+    <div class="d-flex gap-2">
+      <a href="{% url 'mpesa_list' %}" class="btn btn-outline-primary">M-Pesa payments</a>
+      <a href="{% url 'contribution_create' %}" class="btn btn-primary">+ Record giving</a>
+    </div>
+  </div>
+
+  {% if unmatched_count %}
+    <div class="alert alert-warning d-flex justify-content-between align-items-center">
+      <span>{{ unmatched_count }} M-Pesa payment{{ unmatched_count|pluralize }} need{{ unmatched_count|pluralize:"s," }} matching to a member.</span>
+      <a href="{% url 'mpesa_list' %}" class="btn btn-sm btn-warning">Match now</a>
+    </div>
+  {% endif %}
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0 h-100"><div class="card-body p-4">
+        <div class="text-muted">{{ month_name }}</div>
+        <div class="display-6">KES {{ month_total|floatformat:"2g" }}</div>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card shadow-sm border-0 h-100"><div class="card-body p-4">
+        <div class="text-muted">This year</div>
+        <div class="display-6">KES {{ year_total|floatformat:"2g" }}</div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-5">
+      <div class="card shadow-sm border-0 h-100"><div class="card-body p-4">
+        <h2 class="h5 mb-3">This month by category</h2>
+        {% for row in by_category %}
+          <div class="d-flex justify-content-between border-bottom py-2">
+            <span>{{ row.category__name }} <span class="text-muted small">({{ row.n }})</span></span>
+            <strong>KES {{ row.total|floatformat:"2g" }}</strong>
+          </div>
+        {% empty %}
+          <p class="text-muted mb-0">Nothing recorded this month yet.</p>
+        {% endfor %}
+      </div></div>
+    </div>
+    <div class="col-lg-7">
+      <div class="card shadow-sm border-0 h-100"><div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h5 mb-0">Latest records</h2>
+          <a href="{% url 'contribution_list' %}" class="btn btn-sm btn-outline-secondary">All records</a>
+        </div>
+        {% for c in recent %}
+          <div class="d-flex justify-content-between border-bottom py-2">
+            <a href="{% url 'contribution_detail' c.pk %}" class="text-decoration-none">{{ c.member.full_name }} <span class="text-muted small">{{ c.category.name }}</span></a>
+            <strong>KES {{ c.amount|floatformat:"2g" }}</strong>
+          </div>
+        {% empty %}
+          <p class="text-muted mb-0">No giving recorded yet.</p>
+        {% endfor %}
+      </div></div>
+    </div>
+  </div>
+{% endblock %}

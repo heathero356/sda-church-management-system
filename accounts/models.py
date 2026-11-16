@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ObjectDoesNotExist
 from django.db import models
 
 
@@ -28,3 +29,11 @@ class User(AbstractUser):
         if self.is_church_admin:
             return 'dashboard_admin'
         return f'dashboard_{self.role}'
+
+    @property
+    def linked_member(self):
+        """The member record linked to this login, or None if the Clerk has not linked one."""
+        try:
+            return self.member_profile
+        except ObjectDoesNotExist:
+            return None

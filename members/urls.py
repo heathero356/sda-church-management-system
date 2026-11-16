@@ -4,6 +4,8 @@ from . import views
 
 urlpatterns = [
     path('', views.member_list, name='member_list'),
+    path('me/', views.my_profile, name='my_profile'),
+    path('me/edit/', views.my_profile_edit, name='my_profile_edit'),
     path('new/', views.member_create, name='member_create'),
     path('import/', views.member_import, name='member_import'),
     path('import/template/', views.member_import_template, name='member_import_template'),

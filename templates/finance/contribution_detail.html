@@ -1,0 +1,60 @@
+{% extends 'layout.html' %}
+{% block title %}Receipt {{ c.receipt_number }} | SDA Church Management System{% endblock %}
+
+{% block page %}
+<div style="max-width: 760px;" class="mx-auto">
+  <div class="d-print-none d-flex gap-2 mb-3">
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print receipt</button>
+    {% if own %}
+      <a href="{% url 'my_giving' %}" class="btn btn-outline-secondary">Back to my giving</a>
+    {% else %}
+      <a href="{% url 'contribution_list' %}" class="btn btn-outline-secondary">Back to records</a>
+    {% endif %}
+  </div>
+
+  {% if c.is_void %}
+    <div class="alert alert-danger">
+      <strong>VOIDED.</strong> {{ c.void_reason }}
+      <div class="small">{% if c.voided_by %}By {{ c.voided_by.get_full_name|default:c.voided_by.username }} on {% else %}On {% endif %}{{ c.voided_at }}</div>
+    </div>
+  {% endif %}
+
+  <div class="bg-white border shadow-sm p-5 {% if c.is_void %}opacity-50{% endif %}">
+    <div class="text-center mb-4">
+      <h1 class="h4 mb-1">{{ church_name }}</h1>
+      <div class="text-muted">Official receipt</div>
+      <hr>
+    </div>
+
+    <div class="d-flex justify-content-between mb-4">
+      <div><strong>Receipt no:</strong> {{ c.receipt_number }}</div>
+      <div><strong>Date:</strong> {{ c.date_given }}</div>
+    </div>
+
+    <dl class="row mb-4">
+      <dt class="col-sm-4">Received from</dt><dd class="col-sm-8">{{ c.member.full_name }} ({{ c.member.member_number }})</dd>
+      <dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ c.category.name }}</dd>
+      <dt class="col-sm-4">Amount</dt><dd class="col-sm-8"><strong>KES {{ c.amount|floatformat:"2g" }}</strong></dd>
+      <dt class="col-sm-4">Paid by</dt><dd class="col-sm-8">{{ c.get_method_display }}{% if c.mpesa_code %} (code {{ c.mpesa_code }}){% endif %}</dd>
+      {% if c.notes %}<dt class="col-sm-4">Notes</dt><dd class="col-sm-8">{{ c.notes }}</dd>{% endif %}
+      {% if c.recorded_by %}<dt class="col-sm-4">Received by</dt><dd class="col-sm-8">{{ c.recorded_by.get_full_name|default:c.recorded_by.username }}</dd>{% endif %}
+    </dl>
+
+    <p class="text-muted mb-0">Thank you for your giving.</p>
+  </div>
+
+  {% if not own and not c.is_void %}
+    <div class="card shadow-sm border-0 mt-3 d-print-none">
+      <div class="card-body p-4">
+        <h2 class="h6">Made a mistake?</h2>
+        <p class="text-muted small">Records are never deleted. Voiding keeps the record visible, marked as cancelled, and takes it out of the totals. Then enter the correct one.</p>
+        <form method="post" action="{% url 'contribution_void' c.pk %}" onsubmit="return confirm('Void this record?');">
+          {% csrf_token %}
+          {{ void_form.reason }}
+          <button type="submit" class="btn btn-outline-danger btn-sm mt-2">Void this record</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

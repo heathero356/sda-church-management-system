@@ -15,8 +15,10 @@ def _pages():
             'title': 'Member Dashboard',
             'intro': 'Your personal church records and updates.',
             'cards': [
-                {'title': 'My Profile', 'text': 'View and update your personal details.', 'url': None},
-                {'title': 'My Giving History', 'text': 'See your tithes and offerings.', 'url': None},
+                {'title': 'My Profile', 'text': 'View and update your contact details.',
+                 'url': reverse('my_profile')},
+                {'title': 'My Giving History', 'text': 'See your tithes and offerings.',
+                 'url': reverse('my_giving')},
                 {'title': 'Announcements & Events', 'text': 'Latest news and upcoming programs.', 'url': None},
             ],
         },
@@ -26,7 +28,8 @@ def _pages():
             'cards': [
                 {'title': 'Member Records', 'text': 'Add, edit and search church members.',
                  'url': reverse('member_list')},
-                {'title': 'Attendance', 'text': 'Record attendance for services and meetings.', 'url': None},
+                {'title': 'Follow-up List', 'text': 'Members who have stopped attending.',
+                 'url': reverse('attendance_followup')},
                 {'title': 'Announcements & Events', 'text': 'Post notices and manage events.', 'url': None},
             ],
         },
@@ -34,8 +37,16 @@ def _pages():
             'title': 'Treasurer Dashboard',
             'intro': 'Manage tithes, offerings and church finances.',
             'cards': [
-                {'title': 'Record Giving', 'text': 'Enter cash tithes and offerings.', 'url': None},
-                {'title': 'M-Pesa Payments', 'text': 'Review and reconcile mobile payments.', 'url': None},
+                {'title': 'Finance Summary', 'text': 'Totals for this month and this year.',
+                 'url': reverse('finance_home')},
+                {'title': 'Record Giving', 'text': 'Enter cash tithes and offerings.',
+                 'url': reverse('contribution_create')},
+                {'title': 'M-Pesa Payments', 'text': 'Review and match mobile payments.',
+                 'url': reverse('mpesa_list')},
+                {'title': 'Giving Records', 'text': 'Search receipts and past giving.',
+                 'url': reverse('contribution_list')},
+                {'title': 'Member Directory', 'text': 'Look up members (view only).',
+                 'url': reverse('member_list')},
                 {'title': 'Financial Reports', 'text': 'Giving summaries and remittances.', 'url': None},
             ],
         },
@@ -43,8 +54,15 @@ def _pages():
             'title': 'Pastor / Elder Dashboard',
             'intro': 'Oversight of church life and growth.',
             'cards': [
+                {'title': 'Member Directory', 'text': 'Look up members (view only).',
+                 'url': reverse('member_list')},
                 {'title': 'Church Overview', 'text': 'Membership and growth statistics.', 'url': None},
-                {'title': 'Attendance Reports', 'text': 'Attendance trends and inactive members.', 'url': None},
+                {'title': 'Take Attendance', 'text': 'Record who was present at services and meetings.',
+                 'url': reverse('session_list')},
+                {'title': 'Attendance Reports', 'text': 'Attendance trends and member engagement.',
+                 'url': reverse('attendance_report')},
+                {'title': 'Follow-up List', 'text': 'Members who have stopped attending.',
+                 'url': reverse('attendance_followup')},
                 {'title': 'Financial Summary', 'text': 'High-level view of giving.', 'url': None},
             ],
         },
@@ -66,6 +84,7 @@ def _show(request, role):
     # Only show sections that are built (they have a link)
     page['cards'] = [card for card in page['cards'] if card['url']]
     return render(request, 'dashboard.html', {'page': page, 'dashboard_role': role})
+
 
 @login_required
 def home(request):

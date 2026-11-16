@@ -1,6 +1,7 @@
 import csv
 
 from django.conf import settings
+from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db import transaction
@@ -13,7 +14,7 @@ from accounts.decorators import role_required
 from accounts.models import User
 
 from . import importer
-from .forms import ImportForm, MemberForm, MemberStatusForm, TransferOutForm
+from .forms import ImportForm, MemberForm, MemberStatusForm, MyDetailsForm, TransferOutForm
 from .models import Department, Member, Transfer
 
 Role = User.Role
@@ -68,8 +69,17 @@ def member_list(request):
 def member_detail(request, pk):
     member = get_object_or_404(Member, pk=pk)
     can_edit = _can_edit(request.user)
+
+    giving = None
+    if request.user.role == Role.TREASURER:     # only the Treasurer sees giving on a member's page
+        from django.db.models import Sum
+        from django.utils import timezone
+        this_year = member.contributions.filter(is_void=False, date_given__year=timezone.localdate().year)
+        giving = {'total': this_year.aggregate(t=Sum('amount'))['t'] or 0, 'count': this_year.count()}
+
     return render(request, 'members/member_detail.html', {
         'member': member,
+        'giving': giving,
         'can_edit': can_edit,
         'status_form': MemberStatusForm(instance=member) if can_edit else None,
         'transfers': member.transfers.all(),
@@ -173,3 +183,29 @@ def member_import_template(request):
     writer.writerow(importer.TEMPLATE_HEADER)
     writer.writerow(importer.TEMPLATE_EXAMPLE)
     return response
+
+
+# ---------------------------------------------------------------- A member's own details
+
+@login_required
+def my_profile(request):
+    member = request.user.linked_member
+    if member is None:
+        return render(request, 'members/not_linked.html')
+    return render(request, 'members/my_profile.html', {'member': member})
+
+
+@login_required
+def my_profile_edit(request):
+    member = request.user.linked_member
+    if member is None:
+        return render(request, 'members/not_linked.html')
+    form = MyDetailsForm(request.POST or None, instance=member)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        messages.success(request, 'Your details have been updated.')
+        return redirect('my_profile')
+    return render(request, 'form_page.html', {
+        'form': form, 'title': 'Update my contact details',
+        'intro': 'You can change your phone number, email and residence. To change anything else, ask the Clerk.',
+        'cancel_url': 'my_profile', 'submit_label': 'Save'})

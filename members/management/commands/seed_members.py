@@ -28,6 +28,7 @@ class Command(BaseCommand):
                               ('Grace', 'Mary', 'Esther', 'Ruth', 'Faith', 'Mercy') else 'M',
                     'date_of_birth': date(1960 + (i * 7) % 45, 1 + i % 12, 1 + (i * 5) % 28),
                     'marital_status': ['single', 'married', 'married', 'widowed'][i % 4],
+                    'joined_date': date(2010 + i % 12, 1 + (i * 5) % 12, 1 + (i * 3) % 28),
                     'residence': AREAS[i % len(AREAS)],
                     'status': STATUSES[i % len(STATUSES)],
                 },
