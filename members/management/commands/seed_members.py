@@ -40,6 +40,6 @@ class Command(BaseCommand):
                     member.departments.add(departments[i % len(departments)],
                                            departments[(i * 2 + 1) % len(departments)])
                 if member.status == 'transferred':
-                    Transfer.objects.create(member=member, direction='out', church='Sample SDA Church, Mombasa',
+                    Transfer.objects.create(member=member, direction='out', church='Other SDA Church, Mombasa',
                                             transfer_date=date(2026, 3, 1 + i % 28), reason='Relocated for work')
         self.stdout.write(self.style.SUCCESS(f'{created} sample members added.'))

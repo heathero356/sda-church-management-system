@@ -1,0 +1,9 @@
+{# The church symbol: an open Bible under a cross. Use: {% include 'partials/logo.html' with size=36 variant='is-light' %} #}
+<svg class="logo-badge {{ variant }}" width="{{ size|default:36 }}" height="{{ size|default:36 }}" viewBox="0 0 48 48" role="img" aria-label="Church symbol">
+  <circle class="lg-bg" cx="24" cy="24" r="24"/>
+  <rect class="lg-mark" x="22" y="7" width="4" height="17" rx="1"/>
+  <rect class="lg-mark" x="16.5" y="11.5" width="15" height="4" rx="1"/>
+  <path class="lg-mark" d="M24 33 C20 29.5 14 29 9 31 L9 40 C14 38 20 38.5 24 42 Z"/>
+  <path class="lg-mark" d="M24 33 C28 29.5 34 29 39 31 L39 40 C34 38 28 38.5 24 42 Z"/>
+  <path class="lg-seam" d="M24 33 V42" stroke-width="1.4" fill="none"/>
+</svg>

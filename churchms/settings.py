@@ -65,6 +65,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'accounts.context_processors.church',
             ],
         },
     },
@@ -119,6 +120,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 
 # Email
@@ -136,7 +138,7 @@ AUTH_USER_MODEL = 'accounts.User'
 # --- Login / logout behaviour ---
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'home'
-LOGOUT_REDIRECT_URL = 'login'
+LOGOUT_REDIRECT_URL = 'home'
 
-# --- Church details (printed on transfer letters; sample data only) ---
-CHURCH_NAME = 'Sample SDA Church, Nairobi'
+# --- Church details (name, service times, contacts) live in churchms/church_details.py ---
+from .church_details import CHURCH_CONTACT, CHURCH_NAME, CHURCH_SERVICE_TIMES  # noqa: E402,F401

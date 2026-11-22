@@ -1,0 +1,47 @@
+{% load static %}
+{# Use: {% include 'partials/theme.html' %} for working pages, or with mode='photo' for the homepage and sign-in page #}
+<style>
+  /* Colours used across the system: the green top bar, deep blue, and warm accents */
+  :root {
+    --brand: #377e21;
+    --brand-dark: #2a6118;
+    --deep: #1b2f52;
+    --deep-light: #284a85;
+    --sun: #f6c445;
+    --coral: #ff7a66;
+
+    /* How strongly the colour covers the photo. Edit the last number in each (0 to 1) to change it. */
+    {% if mode == 'photo' %}
+    --veil: linear-gradient(rgba(14, 28, 52, .55), rgba(14, 28, 52, .68));   /* homepage and sign-in: photo shows well */
+    {% else %}
+    --veil: linear-gradient(rgba(246, 249, 245, .80), rgba(238, 243, 250, .82));   /* working pages: photo is faint so text stays easy to read */
+    {% endif %}
+  }
+  {% if mode == 'photo' %}
+  body { background-color: #14233f; }   /* dark fallback so light text stays readable even if the photo cannot load */
+  {% endif %}
+
+  /* Background photo, fixed behind every page */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image: var(--veil), url("{% static 'img/church-interior.jpg' %}");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .btn-brand { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; letter-spacing: .05em; }
+  .btn-brand:hover, .btn-brand:focus { background: var(--brand-dark); border-color: var(--brand-dark); color: #fff; }
+
+  /* The church symbol: green badge by default, white badge on a dark bar (add class is-light) */
+  .logo-badge { display: inline-block; vertical-align: middle; flex-shrink: 0; }
+  .logo-badge .lg-bg { fill: var(--brand); }
+  .logo-badge .lg-mark { fill: #fff; }
+  .logo-badge .lg-seam { stroke: var(--brand); }
+  .logo-badge.is-light .lg-bg { fill: #fff; }
+  .logo-badge.is-light .lg-mark { fill: var(--brand); }
+  .logo-badge.is-light .lg-seam { stroke: #fff; }
+</style>

@@ -1,14 +1,18 @@
 {% extends 'base.html' %}
-{% block title %}Sign in | SDA Church Management System{% endblock %}
+{% block title %}Sign in | {{ church_name }}{% endblock %}
 
 {% block content %}
+{% include 'partials/theme.html' with mode='photo' %}
+<style>
+  .login-card { border-radius: 28px; border: 0; box-shadow: 0 10px 30px rgba(27,47,82,.12); }
+  .login-card h1 { color: var(--deep); }
+</style>
 <div class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
-  <div class="card shadow-sm border-0" style="max-width: 420px; width: 100%;">
-    <div class="card-header brand-bar text-white text-center py-3">
-      <h1 class="h5 mb-0">SDA Church Management System</h1>
-    </div>
-    <div class="card-body p-4">
-      <h2 class="h5 mb-3 text-center">Sign in</h2>
+  <div class="card login-card" style="max-width: 460px; width: 100%;">
+    <div class="card-body p-4 p-md-5">
+      <div class="text-center mb-3">{% include 'partials/logo.html' with size=72 %}</div>
+      <h1 class="h3 fw-bold text-center mb-1">Good to see you again!</h1>
+      <p class="text-muted text-center mb-4">Sign in to access your church community</p>
 
       {% if form.errors %}
         <div class="alert alert-danger py-2" role="alert">
@@ -21,20 +25,19 @@
         <input type="hidden" name="next" value="{{ next }}">
 
         <div class="mb-3">
-          <label for="id_username" class="form-label">Username</label>
-          <input type="text" name="username" id="id_username" class="form-control"
-                 autocomplete="username" autofocus required
-                 value="{{ form.username.value|default:'' }}">
+          <label for="id_username" class="form-label fw-semibold">Username</label>
+          <input type="text" name="username" id="id_username" class="form-control form-control-lg"
+                 autocomplete="username" autofocus required value="{{ form.username.value|default:'' }}">
         </div>
-
         <div class="mb-3">
-          <label for="id_password" class="form-label">Password</label>
-          <input type="password" name="password" id="id_password" class="form-control"
+          <label for="id_password" class="form-label fw-semibold">Password</label>
+          <input type="password" name="password" id="id_password" class="form-control form-control-lg"
                  autocomplete="current-password" required>
         </div>
-
-        <button type="submit" class="btn btn-primary w-100">Sign in</button>
+        <button type="submit" class="btn btn-brand btn-lg w-100">LOG IN</button>
       </form>
+
+      <div class="text-center mt-3"><a href="{% url 'home' %}" class="small text-decoration-none" style="color: var(--brand);">&larr; Back to home</a></div>
     </div>
   </div>
 </div>

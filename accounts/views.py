@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -86,10 +87,16 @@ def _show(request, role):
     return render(request, 'dashboard.html', {'page': page, 'dashboard_role': role})
 
 
-@login_required
 def home(request):
-    """After login, send each person to the dashboard for their role."""
-    return redirect(request.user.dashboard_url_name)
+    """The public front page. Signed-in people go straight to the dashboard for their role."""
+    if request.user.is_authenticated:
+        return redirect(request.user.dashboard_url_name)
+    contact = getattr(settings, 'CHURCH_CONTACT', {})
+    return render(request, 'landing.html', {
+        'church_name': getattr(settings, 'CHURCH_NAME', 'Seventh-day Adventist Church'),
+        'service_times': getattr(settings, 'CHURCH_SERVICE_TIMES', []),
+        'contact': {key: value for key, value in contact.items() if value},
+    })
 
 
 @role_required(Role.MEMBER)

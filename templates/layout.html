@@ -1,9 +1,13 @@
 {% extends 'base.html' %}
 
 {% block content %}
+{% include 'partials/theme.html' %}
 <nav class="navbar navbar-dark brand-bar d-print-none">
   <div class="container">
-    <a class="navbar-brand" href="{% url 'home' %}">SDA Church Management System</a>
+    <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'home' %}">
+      {% include 'partials/logo.html' with size=34 variant='is-light' %}
+      <span>{{ church_name }}</span>
+    </a>
     <div class="d-flex align-items-center gap-3">
       {% if user.role == 'clerk' or user.role == 'treasurer' or user.role == 'pastor' %}
         <a class="text-white text-decoration-none" href="{% url 'member_list' %}">Members</a>

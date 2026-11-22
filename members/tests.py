@@ -208,7 +208,7 @@ class TransferTests(TestCase):
         self.client.login(username=role, password='Pass12345!')
 
     def out_data(self, **extra):
-        data = {'church': 'Sample SDA Church, Mombasa', 'transfer_date': '2026-11-01', 'reason': 'Relocating'}
+        data = {'church': 'Other SDA Church, Mombasa', 'transfer_date': '2026-11-01', 'reason': 'Relocating'}
         data.update(extra)
         return data
 
@@ -228,7 +228,7 @@ class TransferTests(TestCase):
         self.client.post(reverse('member_transfer_out', args=[self.member.pk]), self.out_data())
         transfer = Transfer.objects.get()
         html = self.client.get(reverse('transfer_letter', args=[transfer.pk])).content.decode()
-        for text in ['Grace Mwangi', self.member.member_number, 'Sample SDA Church, Mombasa', transfer.reference]:
+        for text in ['Grace Mwangi', self.member.member_number, 'Other SDA Church, Mombasa', transfer.reference]:
             self.assertIn(text, html)
 
     def test_letter_still_prints_if_the_recording_user_is_gone(self):
@@ -262,11 +262,11 @@ class TransferTests(TestCase):
 
     def test_transfer_in_recorded_at_registration(self):
         self.login('clerk')
-        self.client.post(reverse('member_create'), form_data(transferred_from='Sample SDA Church, Kisumu'))
+        self.client.post(reverse('member_create'), form_data(transferred_from='Other SDA Church, Kisumu'))
         member = Member.objects.get(first_name='John')
         transfer = member.transfers.get()
         self.assertEqual(transfer.direction, 'in')
-        self.assertEqual(transfer.church, 'Sample SDA Church, Kisumu')
+        self.assertEqual(transfer.church, 'Other SDA Church, Kisumu')
 
     def test_history_visible_to_pastor(self):
         self.login('clerk')
@@ -274,7 +274,7 @@ class TransferTests(TestCase):
         self.login('pastor')
         html = self.client.get(reverse('member_detail', args=[self.member.pk])).content.decode()
         self.assertIn('Transfer history', html)
-        self.assertIn('Sample SDA Church, Mombasa', html)
+        self.assertIn('Other SDA Church, Mombasa', html)
         self.assertNotIn('Letter</a>', html)
 
 

@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+{% block title %}{{ church_name }}{% endblock %}
+
+{% block content %}
+{% include 'partials/theme.html' with mode='photo' %}
+<style>
+  .hero-panel { background: linear-gradient(160deg, rgba(27,47,82,.93) 0%, rgba(40,74,133,.90) 100%);
+                border-radius: 28px; min-height: 440px; color: #fff; }
+  .orb { position: absolute; border-radius: 50%; }
+  .orb-green { width: 70px; height: 70px; background: var(--brand); top: 28px; left: 28px; opacity: .95; }
+  .orb-coral { width: 40px; height: 40px; background: var(--coral); top: 34px; right: 44px; }
+  .orb-sun   { width: 32px; height: 32px; background: var(--sun); bottom: 36px; right: 70px; }
+  .orb-ring  { width: 170px; height: 170px; border: 2px solid rgba(255,255,255,.12); bottom: -95px; left: -65px; }
+  .eyebrow { letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; opacity: .85; }
+  .pill { display: inline-block; background: var(--brand); color: #fff; font-size: .75rem; font-weight: 600;
+          letter-spacing: .08em; padding: .7rem 1.2rem; border-radius: 6px; box-shadow: 0 4px 10px rgba(0,0,0,.25); }
+  .login-card { border-radius: 28px; border: 0; box-shadow: 0 10px 30px rgba(27,47,82,.12); }
+  .info-card { border-radius: 18px; border: 0; box-shadow: 0 4px 14px rgba(27,47,82,.08); }
+  .info-card h2 { color: var(--deep); }
+  .login-card h2 { color: var(--deep); }
+  html { scroll-behavior: smooth; }
+</style>
+
+<nav class="navbar navbar-dark brand-bar" id="top">
+  <div class="container flex-nowrap">
+    <a class="navbar-brand d-flex align-items-center gap-2 me-2" style="min-width: 0;" href="{% url 'home' %}">
+      {% include 'partials/logo.html' with size=38 variant='is-light' %}
+      <span class="text-truncate">{{ church_name }}</span>
+    </a>
+    <ul class="navbar-nav flex-row align-items-center gap-3 ms-auto mb-0">
+      <li class="nav-item d-none d-md-block"><a class="nav-link text-white" href="#top">Home</a></li>
+      {% if service_times %}<li class="nav-item d-none d-md-block"><a class="nav-link text-white" href="#times">Service times</a></li>{% endif %}
+      {% if contact %}<li class="nav-item d-none d-md-block"><a class="nav-link text-white" href="#contact">Find us</a></li>{% endif %}
+      <li class="nav-item"><a class="btn btn-sm btn-light fw-semibold text-nowrap" href="#signin">Sign in</a></li>
+    </ul>
+  </div>
+</nav>
+
+<main class="container py-4 py-lg-5">
+  <div class="row g-4 align-items-stretch">
+
+    <div class="col-lg-6">
+      <div class="hero-panel position-relative overflow-hidden p-4 p-md-5 h-100 d-flex flex-column justify-content-center">
+        <span class="orb orb-green"></span><span class="orb orb-coral"></span>
+        <span class="orb orb-sun"></span><span class="orb orb-ring"></span>
+        <div class="position-relative" style="padding-top: 5.25rem;">
+          <div class="eyebrow mb-2">{{ church_name }}</div>
+          <h1 class="display-5 fw-bold mb-3">Welcome to your church family</h1>
+          <p class="lead mb-4" style="opacity:.9;">Worship together. Grow in faith.<br>Stay connected throughout the week.</p>
+          <ul class="list-unstyled mb-4" style="opacity:.85;">
+            <li class="mb-1">&#10003; See your tithes and offerings, and print your receipts</li>
+            <li class="mb-1">&#10003; Keep your phone number and email up to date</li>
+            <li>&#10003; Your information is private to you and the officers who need it</li>
+          </ul>
+          <span class="pill">SABBATH &bull; FELLOWSHIP &bull; FAITH</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-6" id="signin">
+      <div class="card login-card h-100">
+        <div class="card-body p-4 p-md-5 d-flex flex-column justify-content-center">
+          <div class="text-center mb-3">{% include 'partials/logo.html' with size=72 %}</div>
+          <h2 class="h3 fw-bold text-center mb-1">Good to see you again!</h2>
+          <p class="text-muted text-center mb-4">Sign in to access your church community</p>
+
+          <form method="post" action="{% url 'login' %}" novalidate>
+            {% csrf_token %}
+            <div class="mb-3">
+              <label for="id_username" class="form-label fw-semibold">Username</label>
+              <input type="text" name="username" id="id_username" class="form-control form-control-lg" placeholder="Enter your username" autocomplete="username" required>
+            </div>
+            <div class="mb-2">
+              <label for="id_password" class="form-label fw-semibold">Password</label>
+              <input type="password" name="password" id="id_password" class="form-control form-control-lg" placeholder="Enter your password" autocomplete="current-password" required>
+            </div>
+            <div class="text-end mb-3">
+              <a class="small fw-semibold text-decoration-none" style="color: var(--brand);" data-bs-toggle="collapse" href="#forgot" role="button" aria-expanded="false" aria-controls="forgot">Forgot password?</a>
+            </div>
+            <div class="collapse" id="forgot">
+              <div class="alert alert-light border small">Please ask the church Administrator to reset your password for you.</div>
+            </div>
+            <button type="submit" class="btn btn-brand btn-lg w-100">LOG IN</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="row g-3 mt-2">
+    {% if service_times %}
+      <div class="col-md-4" id="times">
+        <div class="card info-card h-100"><div class="card-body p-4">
+          <h2 class="h5 mb-3">Service times</h2>
+          {% for name, time in service_times %}
+            <div class="mb-2"><strong>{{ name }}</strong><br><span class="text-muted">{{ time }}</span></div>
+          {% endfor %}
+        </div></div>
+      </div>
+    {% endif %}
+
+    {% if contact %}
+      <div class="col-md-4" id="contact">
+        <div class="card info-card h-100"><div class="card-body p-4">
+          <h2 class="h5 mb-3">Find us</h2>
+          {% if contact.address %}<p class="mb-2">{{ contact.address }}</p>{% endif %}
+          {% if contact.phone %}<p class="mb-2 text-muted">Phone: {{ contact.phone }}</p>{% endif %}
+          {% if contact.email %}<p class="mb-0 text-muted">Email: {{ contact.email }}</p>{% endif %}
+        </div></div>
+      </div>
+    {% endif %}
+
+    <div class="col-md-4">
+      <div class="card info-card h-100"><div class="card-body p-4">
+        <h2 class="h5 mb-3">Need an account?</h2>
+        <p class="text-muted mb-0">Accounts are created by the church Administrator, and the Church Clerk links your account to your membership record. Please ask them in person after the service.</p>
+      </div></div>
+    </div>
+  </div>
+</main>
+
+<footer class="py-4">
+  <div class="container text-center small" style="color: rgba(255,255,255,.85);">{{ church_name }} &middot; Church Management System</div>
+</footer>
+{% endblock %}
