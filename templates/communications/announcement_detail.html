@@ -1,0 +1,73 @@
+{% extends 'layout.html' %}
+{% block title %}{{ a.title }} | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="{% url 'announcement_list' %}" class="btn btn-outline-secondary">&larr; All announcements</a>
+    <div class="d-flex gap-2">
+      {% if can_manage %}
+        <form method="post" action="{% url 'announcement_pin' a.pk %}">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary">{% if a.is_pinned %}Unpin{% else %}Pin to top{% endif %}</button></form>
+      {% endif %}
+      {% if can_manage and not a.is_published %}<a href="{% url 'announcement_edit' a.pk %}" class="btn btn-primary">Edit draft</a>{% endif %}
+    </div>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body p-4">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <h1 class="h3 mb-1">{% if a.is_pinned %}&#128204; {% endif %}{{ a.title }}</h1>
+        <div class="text-nowrap">
+          {% if can_manage %}
+            {% if not a.is_published %}<span class="badge bg-warning text-dark">Draft</span>
+            {% elif a.is_expired %}<span class="badge bg-secondary">Expired</span>
+            {% else %}<span class="badge bg-success">Published</span>{% endif %}
+          {% endif %}
+          <span class="badge bg-primary-subtle text-primary-emphasis border">{{ a.audience_label }}</span>
+        </div>
+      </div>
+      <div class="text-muted small mb-3">
+        {% if a.published_at %}Published {{ a.published_at|date:"j M Y" }}{% if a.published_by %} by {{ a.published_by.get_full_name|default:a.published_by.username }}{% endif %}{% else %}Not published yet{% endif %}
+        {% if a.expires_on %} &middot; hidden after {{ a.expires_on|date:"j M Y" }}{% endif %}
+      </div>
+      <p class="mb-0">{{ a.body|linebreaksbr }}</p>
+    </div>
+  </div>
+
+  {% if can_manage %}
+    {% if not a.is_published %}
+      <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body p-4">
+          <h2 class="h5">Publish</h2>
+          <p class="text-muted">Members will read it on the site. You can also email or text it now.
+            It will reach <strong>{{ audience_total }}</strong> member{{ audience_total|pluralize }}
+            ({{ audience_email }} with an email address).</p>
+          <form method="post" action="{% url 'announcement_publish' a.pk %}" onsubmit="return confirm('Publish this announcement?');">
+            {% csrf_token %}
+            <div class="form-check mb-1">{{ send_form.send_email }}<label class="form-check-label" for="{{ send_form.send_email.id_for_label }}">{{ send_form.send_email.label }}</label></div>
+            <div class="form-check mb-3">{{ send_form.send_sms }}<label class="form-check-label" for="{{ send_form.send_sms.id_for_label }}">{{ send_form.send_sms.label }}</label></div>
+            <button type="submit" class="btn btn-success">Publish</button>
+          </form>
+        </div>
+      </div>
+    {% else %}
+      <div class="card shadow-sm border-0 mb-3">
+        <div class="card-body p-4">
+          <h2 class="h5">Delivery</h2>
+          {% if sent_counts %}
+            <p class="mb-2">{% for row in sent_counts %}<span class="badge {% if row.status == 'sent' %}bg-success{% else %}bg-danger{% endif %} me-1">{{ row.n }} {{ row.channel }} {{ row.status }}</span>{% endfor %}</p>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-3">
+              <thead class="table-light"><tr><th>Member</th><th>Via</th><th>To</th><th>Result</th></tr></thead>
+              <tbody>{% for n in sent_log %}<tr><td>{{ n.member.full_name }}</td><td>{{ n.get_channel_display }}</td><td>{{ n.destination }}</td>
+                <td>{% if n.status == 'sent' %}<span class="text-success">Sent</span>{% else %}<span class="text-danger">Failed</span> <span class="small text-muted">{{ n.detail }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+            </table></div>
+          {% else %}
+            <p class="text-muted">No emails or texts were sent for this announcement. Members can read it on the site.</p>
+          {% endif %}
+          <form method="post" action="{% url 'announcement_unpublish' a.pk %}" onsubmit="return confirm('Withdraw this announcement? Emails and texts already sent cannot be recalled.');">
+            {% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-sm">Withdraw (make it a draft again)</button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  {% endif %}
+{% endblock %}

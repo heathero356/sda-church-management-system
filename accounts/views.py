@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.utils import timezone
 from django.urls import reverse
 
 from .decorators import role_required
@@ -20,7 +21,10 @@ def _pages():
                  'url': reverse('my_profile')},
                 {'title': 'My Giving History', 'text': 'See your tithes and offerings.',
                  'url': reverse('my_giving')},
-                {'title': 'Announcements & Events', 'text': 'Latest news and upcoming programs.', 'url': None},
+                {'title': 'Announcements', 'text': 'News and notices from the church.',
+                 'url': reverse('announcement_list')},
+                {'title': 'Events', 'text': 'Upcoming events and registration.',
+                 'url': reverse('event_list')},
             ],
         },
         Role.CLERK: {
@@ -31,7 +35,10 @@ def _pages():
                  'url': reverse('member_list')},
                 {'title': 'Follow-up List', 'text': 'Members who have stopped attending.',
                  'url': reverse('attendance_followup')},
-                {'title': 'Announcements & Events', 'text': 'Post notices and manage events.', 'url': None},
+                {'title': 'Announcements', 'text': 'News and notices from the church.',
+                 'url': reverse('announcement_list')},
+                {'title': 'Events', 'text': 'Upcoming events and registration.',
+                 'url': reverse('event_list')},
             ],
         },
         Role.TREASURER: {
@@ -49,6 +56,10 @@ def _pages():
                 {'title': 'Member Directory', 'text': 'Look up members (view only).',
                  'url': reverse('member_list')},
                 {'title': 'Financial Reports', 'text': 'Giving summaries and remittances.', 'url': None},
+                {'title': 'Announcements', 'text': 'News and notices from the church.',
+                 'url': reverse('announcement_list')},
+                {'title': 'Events', 'text': 'Upcoming events and registration.',
+                 'url': reverse('event_list')},
             ],
         },
         Role.PASTOR: {
@@ -64,6 +75,12 @@ def _pages():
                  'url': reverse('attendance_report')},
                 {'title': 'Follow-up List', 'text': 'Members who have stopped attending.',
                  'url': reverse('attendance_followup')},
+                {'title': 'Announcements', 'text': 'Post news and notices, and email or text the church.',
+                 'url': reverse('announcement_list')},
+                {'title': 'Events', 'text': 'Create events and see who has registered.',
+                 'url': reverse('event_list')},
+                {'title': 'Sent Messages', 'text': 'Emails and texts sent to members, and whether they arrived.',
+                 'url': reverse('message_history')},
                 {'title': 'Financial Summary', 'text': 'High-level view of giving.', 'url': None},
             ],
         },
@@ -92,7 +109,10 @@ def home(request):
     if request.user.is_authenticated:
         return redirect(request.user.dashboard_url_name)
     contact = getattr(settings, 'CHURCH_CONTACT', {})
+    from communications.models import Event
+    events = Event.objects.filter(is_public=True, is_cancelled=False, starts_at__gte=timezone.now())[:3]
     return render(request, 'landing.html', {
+        'events': events,
         'church_name': getattr(settings, 'CHURCH_NAME', 'Seventh-day Adventist Church'),
         'service_times': getattr(settings, 'CHURCH_SERVICE_TIMES', []),
         'contact': {key: value for key, value in contact.items() if value},

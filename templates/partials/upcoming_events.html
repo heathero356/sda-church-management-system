@@ -1,0 +1,15 @@
+{# Optional: shows the next public events on the homepage. Add {% include 'partials/upcoming_events.html' %} to landing.html. #}
+{% if events %}
+  <div class="card info-card mt-3"><div class="card-body p-4">
+    <h2 class="h5 mb-3">Coming up</h2>
+    <div class="row g-3">
+      {% for e in events %}
+        <div class="col-md-4">
+          <strong>{{ e.title }}</strong><br>
+          <span class="text-muted">{{ e.starts_at|date:"D j M Y, g:i A" }}</span>
+          {% if e.location %}<br><span class="text-muted">{{ e.location }}</span>{% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  </div></div>
+{% endif %}

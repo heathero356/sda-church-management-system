@@ -18,6 +18,8 @@
       {% if user.role == 'pastor' %}
         <a class="text-white text-decoration-none" href="{% url 'session_list' %}">Attendance</a>
       {% endif %}
+      <a class="text-white text-decoration-none" href="{% url 'announcement_list' %}">Announcements</a>
+      <a class="text-white text-decoration-none" href="{% url 'event_list' %}">Events</a>
       {% if user.linked_member %}
         <a class="text-white text-decoration-none" href="{% url 'my_giving' %}">My giving</a>
         <a class="text-white text-decoration-none" href="{% url 'my_profile' %}">My profile</a>

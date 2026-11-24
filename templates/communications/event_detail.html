@@ -1,0 +1,91 @@
+{% extends 'layout.html' %}
+{% block title %}{{ event.title }} | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <a href="{% url 'event_list' %}" class="btn btn-outline-secondary">&larr; All events</a>
+    {% if can_manage %}<a href="{% url 'event_edit' event.pk %}" class="btn btn-primary">Edit event</a>{% endif %}
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3">
+    <div class="card-body p-4">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <h1 class="h3 mb-1">{{ event.title }}</h1>
+        <div class="text-nowrap">
+          {% if event.is_cancelled %}<span class="badge bg-danger">Cancelled</span>{% endif %}
+          <span class="badge bg-primary-subtle text-primary-emphasis border">{{ event.audience_label }}</span>
+        </div>
+      </div>
+      <p class="lead mb-1">{{ event.starts_at|date:"l j F Y, g:i A" }}</p>
+      {% if event.location %}<p class="text-muted mb-3">{{ event.location }}</p>{% endif %}
+      {% if event.description %}<p>{{ event.description|linebreaksbr }}</p>{% endif %}
+
+      {% if event.needs_registration %}
+        <p class="small text-muted mb-3">{{ event.registered_count }} registered{% if event.capacity %} of {{ event.capacity }} places{% endif %}</p>
+      {% endif %}
+
+      {% if registered %}
+        <div class="alert alert-success d-flex justify-content-between align-items-center mb-0">
+          <span>You are registered for this event.</span>
+          <form method="post" action="{% url 'event_unregister' event.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Cancel my registration</button></form>
+        </div>
+      {% elif can_register %}
+        <form method="post" action="{% url 'event_register' event.pk %}">{% csrf_token %}<button type="submit" class="btn btn-brand btn-lg">Register for this event</button></form>
+      {% elif problem %}
+        <div class="alert alert-secondary mb-0">{{ problem }}</div>
+      {% elif no_member %}
+        <div class="alert alert-info mb-0">Your login is not linked to a membership record yet, so you cannot register. Please ask the Church Clerk.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if can_manage %}
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+          <h2 class="h5 mb-0">Who has registered ({{ registrations|length }})</h2>
+          {% if registrations %}<a href="{% url 'event_registrations_csv' event.pk %}" class="btn btn-outline-secondary btn-sm">Download list (CSV)</a>{% endif %}
+        </div>
+        {% if registrations %}
+          <p class="small text-muted">{{ checked_in }} of {{ registrations|length }} checked in. Press the button next to a name when they arrive.</p>
+          <div class="table-responsive"><table class="table table-sm align-middle mb-3">
+            <thead class="table-light"><tr><th>Member</th><th>Phone</th><th>Registered</th><th>Present</th></tr></thead>
+            <tbody>{% for r in registrations %}<tr><td>{{ r.member.full_name }} <span class="text-muted small">{{ r.member.member_number }}</span></td><td>{{ r.member.phone }}</td><td>{{ r.created_at|date:"j M, g:i A" }}</td>
+              <td><form method="post" action="{% url 'event_checkin' event.pk r.pk %}">{% csrf_token %}
+                {% if r.attended %}<button type="submit" class="btn btn-sm btn-success" title="Press to undo">&#10003; Present</button>
+                {% else %}<button type="submit" class="btn btn-sm btn-outline-secondary">Check in</button>{% endif %}
+              </form></td></tr>{% endfor %}</tbody>
+          </table></div>
+
+          <h3 class="h6">Send a reminder to these members</h3>
+          <form method="post" action="{% url 'event_reminder' event.pk %}" class="row g-2 align-items-end">
+            {% csrf_token %}
+            <div class="col-12 col-md-5"><label class="form-label small" for="{{ send_form.note.id_for_label }}">{{ send_form.note.label }}</label>{{ send_form.note }}</div>
+            <div class="col-auto"><div class="form-check">{{ send_form.send_email }}<label class="form-check-label" for="{{ send_form.send_email.id_for_label }}">Email</label></div></div>
+            <div class="col-auto"><div class="form-check">{{ send_form.send_sms }}<label class="form-check-label" for="{{ send_form.send_sms.id_for_label }}">SMS</label></div></div>
+            <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Send reminder</button></div>
+          </form>
+        {% else %}
+          <p class="text-muted mb-0">Nobody has registered yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if sent_log %}
+      <div class="card shadow-sm border-0 mb-3"><div class="card-body p-4">
+        <h2 class="h5">Reminders sent</h2>
+        <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+          <thead class="table-light"><tr><th>When</th><th>Member</th><th>Via</th><th>Result</th></tr></thead>
+          <tbody>{% for n in sent_log %}<tr><td>{{ n.created_at|date:"j M, g:i A" }}</td><td>{{ n.member.full_name }}</td><td>{{ n.get_channel_display }}</td>
+            <td>{% if n.status == 'sent' %}<span class="text-success">Sent</span>{% else %}<span class="text-danger">Failed</span> <span class="small text-muted">{{ n.detail }}</span>{% endif %}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      </div></div>
+    {% endif %}
+
+    {% if not event.is_cancelled %}
+      <form method="post" action="{% url 'event_cancel' event.pk %}" onsubmit="return confirm('Cancel this event?');">
+        {% csrf_token %}<button type="submit" class="btn btn-outline-danger btn-sm">Cancel this event</button>
+      </form>
+    {% endif %}
+  {% endif %}
+{% endblock %}

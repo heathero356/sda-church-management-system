@@ -35,6 +35,7 @@ INSTALLED_APPS = [
     'members',
     'finance',
     'attendance',
+    'communications',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -77,12 +78,17 @@ WSGI_APPLICATION = 'churchms.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# MySQL is used when churchms/database_local.py exists (copy database_local.example.py and fill it in).
+# Without that file the system falls back to SQLite, so it still runs on any machine.
+try:
+    from .database_local import DATABASES  # noqa: F401
+except ModuleNotFoundError:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
     }
-}
 
 
 # Password validation
@@ -142,3 +148,11 @@ LOGOUT_REDIRECT_URL = 'home'
 
 # --- Church details (name, service times, contacts) live in churchms/church_details.py ---
 from .church_details import CHURCH_CONTACT, CHURCH_NAME, CHURCH_SERVICE_TIMES  # noqa: E402,F401
+
+# --- SMS through Africa's Talking. 'console' only prints the text in the terminal (nothing is sent). ---
+# For real sending set these as environment variables, never write the API key into this file.
+import os  # noqa: E402
+SMS_BACKEND = os.environ.get('SMS_BACKEND', 'console')                    # 'console' or 'africastalking'
+AFRICASTALKING_USERNAME = os.environ.get('AFRICASTALKING_USERNAME', 'sandbox')
+AFRICASTALKING_API_KEY = os.environ.get('AFRICASTALKING_API_KEY', '')
+AFRICASTALKING_SENDER_ID = os.environ.get('AFRICASTALKING_SENDER_ID', '')

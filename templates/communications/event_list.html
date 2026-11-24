@@ -1,0 +1,48 @@
+{% extends 'layout.html' %}
+{% block title %}Events | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Events</h1>
+    <div class="d-flex gap-2">
+      <a href="{% url 'announcement_list' %}" class="btn btn-outline-primary">Announcements</a>
+      {% if can_manage %}<a href="{% url 'event_create' %}" class="btn btn-primary">+ New event</a>{% endif %}
+    </div>
+  </div>
+
+  <ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link {% if show == 'upcoming' %}active{% endif %}" href="?show=upcoming">Upcoming</a></li>
+    <li class="nav-item"><a class="nav-link {% if show == 'past' %}active{% endif %}" href="?show=past">Past</a></li>
+  </ul>
+
+  {% for e in page_obj %}
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <h2 class="h5 mb-1"><a href="{% url 'event_detail' e.pk %}" class="text-decoration-none">{{ e.title }}</a></h2>
+          <div class="text-nowrap">
+            {% if e.is_cancelled %}<span class="badge bg-danger">Cancelled</span>{% endif %}
+            {% if e.i_registered %}<span class="badge bg-success">You are registered</span>{% endif %}
+            <span class="badge bg-primary-subtle text-primary-emphasis border">{{ e.audience_label }}</span>
+          </div>
+        </div>
+        <div class="text-muted">{{ e.starts_at|date:"l j F Y, g:i A" }}{% if e.location %} &middot; {{ e.location }}{% endif %}</div>
+        {% if e.needs_registration %}
+          <div class="small mt-1">{{ e.n_registered }} registered{% if e.capacity %} of {{ e.capacity }}{% endif %}</div>
+        {% endif %}
+      </div>
+    </div>
+  {% empty %}
+    <div class="card shadow-sm border-0"><div class="card-body text-center text-muted py-5">
+      No {{ show }} events.{% if can_manage and show == 'upcoming' %} Click "New event" to add one.{% endif %}
+    </div></div>
+  {% endfor %}
+
+  {% if page_obj.has_other_pages %}
+    <nav aria-label="Pages"><ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?show={{ show }}&page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+      <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+      {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?show={{ show }}&page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+    </ul></nav>
+  {% endif %}
+{% endblock %}

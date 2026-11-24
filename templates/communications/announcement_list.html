@@ -1,0 +1,45 @@
+{% extends 'layout.html' %}
+{% block title %}Announcements | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Announcements</h1>
+    <div class="d-flex gap-2">
+      <a href="{% url 'event_list' %}" class="btn btn-outline-primary">Events</a>
+      {% if can_manage %}<a href="{% url 'message_history' %}" class="btn btn-outline-primary">Sent messages</a>{% endif %}
+      {% if can_manage %}<a href="{% url 'announcement_create' %}" class="btn btn-primary">+ New announcement</a>{% endif %}
+    </div>
+  </div>
+
+  {% for a in page_obj %}
+    <div class="card shadow-sm border-0 mb-3">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <h2 class="h5 mb-1"><a href="{% url 'announcement_detail' a.pk %}" class="text-decoration-none">{% if a.is_pinned %}&#128204; {% endif %}{{ a.title }}</a></h2>
+          <div class="text-nowrap">
+            {% if can_manage %}
+              {% if not a.is_published %}<span class="badge bg-warning text-dark">Draft</span>
+              {% elif a.is_expired %}<span class="badge bg-secondary">Expired</span>
+              {% else %}<span class="badge bg-success">Published</span>{% endif %}
+            {% endif %}
+            <span class="badge bg-primary-subtle text-primary-emphasis border">{{ a.audience_label }}</span>
+          </div>
+        </div>
+        <div class="text-muted small mb-2">{% if a.published_at %}{{ a.published_at|date:"j M Y" }}{% else %}Created {{ a.created_at|date:"j M Y" }}{% endif %}</div>
+        <p class="mb-0">{{ a.body|truncatechars:220|linebreaksbr }}</p>
+      </div>
+    </div>
+  {% empty %}
+    <div class="card shadow-sm border-0"><div class="card-body text-center text-muted py-5">
+      No announcements right now.{% if can_manage %} Click "New announcement" to write one.{% endif %}
+    </div></div>
+  {% endfor %}
+
+  {% if page_obj.has_other_pages %}
+    <nav aria-label="Pages"><ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+      <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+      {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+    </ul></nav>
+  {% endif %}
+{% endblock %}
