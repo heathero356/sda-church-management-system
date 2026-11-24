@@ -1,0 +1,46 @@
+{% extends 'layout.html' %}
+{% block title %}Audit log | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Audit log</h1>
+    <a href="{% url 'dashboard_admin' %}" class="btn btn-outline-secondary">&larr; Dashboard</a>
+  </div>
+  <p class="text-muted">Who did what, and when. Entries cannot be changed or deleted. To protect privacy the log shows record numbers and the names of changed fields, never names or amounts.</p>
+
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-6 col-md-2"><select name="action" class="form-select">
+      <option value="">Any action</option>
+      {% for a in actions %}<option value="{{ a }}" {% if a == action %}selected{% endif %}>{{ a|capfirst }}</option>{% endfor %}
+    </select></div>
+    <div class="col-6 col-md-3"><input type="text" name="user" value="{{ who }}" class="form-control" placeholder="Username"></div>
+    <div class="col-6 col-md-2"><input type="date" name="from" value="{{ start }}" class="form-control" title="From"></div>
+    <div class="col-6 col-md-2"><input type="date" name="to" value="{{ end }}" class="form-control" title="To"></div>
+    <div class="col-auto"><button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{% url 'audit_log' %}" class="btn btn-outline-secondary">Clear</a></div>
+  </form>
+
+  <div class="card shadow-sm border-0"><div class="card-body p-4">
+    {% if page_obj %}
+      <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead class="table-light"><tr><th>When</th><th>Who</th><th>Action</th><th>What</th><th>Details</th><th>From</th></tr></thead>
+        <tbody>{% for e in page_obj %}<tr>
+          <td class="text-nowrap">{{ e.created_at|date:"j M Y, g:i:s A" }}</td>
+          <td>{{ e.username|default:"System" }}</td>
+          <td><span class="badge {% if e.action == 'login failed' or e.action == 'voided' or e.action == 'deleted' %}bg-danger{% elif e.action == 'created' %}bg-success{% else %}bg-secondary{% endif %}">{{ e.action }}</span></td>
+          <td>{{ e.target_type }} {% if e.target_label %}<strong>{{ e.target_label }}</strong>{% endif %}</td>
+          <td class="small text-muted">{{ e.detail }}</td>
+          <td class="small text-muted">{{ e.ip_address|default:"" }}</td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+    {% else %}<p class="text-muted text-center mb-0 py-4">Nothing matches.</p>{% endif %}
+  </div></div>
+
+  {% if page_obj.has_other_pages %}
+    <nav aria-label="Pages" class="mt-3"><ul class="pagination justify-content-center">
+      {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?{{ query }}&page={{ page_obj.previous_page_number }}">Previous</a></li>{% endif %}
+      <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+      {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?{{ query }}&page={{ page_obj.next_page_number }}">Next</a></li>{% endif %}
+    </ul></nav>
+  {% endif %}
+{% endblock %}

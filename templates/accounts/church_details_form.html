@@ -1,0 +1,25 @@
+{% extends 'layout.html' %}
+{% block title %}Church details | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Church details</h1>
+    <a href="{% url 'dashboard_admin' %}" class="btn btn-outline-secondary">&larr; Dashboard</a>
+  </div>
+  <p class="text-muted">These appear on the public home page, on receipts and in the page titles.</p>
+  <div class="card shadow-sm border-0"><div class="card-body p-4">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}
+        <div class="mb-3">
+          <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+          {{ field }}
+          {% if field.name == 'service_times' %}<div class="form-text">One per line, with a | between the name and the time. Example:<br><code>Divine Service | Saturday, 11:00 AM</code></div>{% endif %}
+          {% for e in field.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit" class="btn btn-primary">Save</button>
+      <a href="{% url 'dashboard_admin' %}" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+  </div></div>
+{% endblock %}

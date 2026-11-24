@@ -156,7 +156,7 @@ def transfer_letter(request, pk):
     return render(request, 'members/transfer_letter.html', {
         'transfer': transfer,
         'member': transfer.member,
-        'church_name': getattr(settings, 'CHURCH_NAME', 'Seventh-day Adventist Church'),
+        'church_name': __import__('accounts.church', fromlist=['church_name']).church_name(),
     })
 
 

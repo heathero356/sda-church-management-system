@@ -1,0 +1,52 @@
+{% extends 'layout.html' %}
+{% block title %}Quarterly report | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <style>@media print { .no-print, nav, .navbar, footer { display: none !important; } body::before { display: none !important; } body { background: #fff !important; } .card { box-shadow: none !important; } }</style>
+
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3 no-print">
+    <h1 class="h3 mb-0">Quarterly report</h1>
+    <form method="get" class="d-flex gap-2">
+      <select name="quarter" class="form-select">{% for q in "1234" %}<option value="{{ q }}" {% if q == quarter|stringformat:"s" %}selected{% endif %}>Quarter {{ q }}</option>{% endfor %}</select>
+      <select name="year" class="form-select">{% for y in years %}<option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+      <button type="submit" class="btn btn-primary">Show</button>
+      <button type="button" class="btn btn-outline-secondary" onclick="window.print()">Print</button>
+    </form>
+  </div>
+
+  <div class="card shadow-sm border-0 mb-3"><div class="card-body p-4">
+    <h2 class="h4 mb-0">{{ church_name }}</h2>
+    <p class="text-muted">Quarterly report &middot; Quarter {{ quarter }}, {{ year }} ({{ start|date:"j M Y" }} to {{ end|date:"j M Y" }})</p>
+
+    <h3 class="h5 mt-4">1. Membership</h3>
+    <table class="table table-sm"><tbody>
+      <tr><td>Active members today</td><td class="text-end">{{ active_now }}</td></tr>
+      <tr><td>New members this quarter</td><td class="text-end">{{ new_members|length }}</td></tr>
+      <tr><td>Baptisms this quarter</td><td class="text-end">{{ baptisms|length }}</td></tr>
+      <tr><td>Transferred in</td><td class="text-end">{{ transfers_in|length }}</td></tr>
+      <tr><td>Transferred out</td><td class="text-end">{{ transfers_out|length }}</td></tr>
+    </tbody></table>
+
+    {% if new_members %}<p class="small text-muted mb-1">New members</p>
+      <p>{% for m in new_members %}{{ m.full_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    {% if baptisms %}<p class="small text-muted mb-1">Baptised</p>
+      <p>{% for m in baptisms %}{{ m.full_name }} ({{ m.baptism_date|date:"j M" }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    {% if transfers_in or transfers_out %}
+      <div class="table-responsive"><table class="table table-sm">
+        <thead class="table-light"><tr><th>Date</th><th>Member</th><th>Direction</th><th>Other church</th></tr></thead>
+        <tbody>{% for t in transfers_in %}<tr><td>{{ t.transfer_date|date:"j M Y" }}</td><td>{{ t.member.full_name }}</td><td>In</td><td>{{ t.church }}</td></tr>{% endfor %}
+          {% for t in transfers_out %}<tr><td>{{ t.transfer_date|date:"j M Y" }}</td><td>{{ t.member.full_name }}</td><td>Out</td><td>{{ t.church }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+    {% endif %}
+
+    <h3 class="h5 mt-4">2. Attendance</h3>
+    {% if attendance_rows %}
+      <table class="table table-sm"><thead class="table-light"><tr><th>Date</th><th>Meeting</th><th class="text-end">Members</th><th class="text-end">Visitors</th></tr></thead>
+        <tbody>{% for r in attendance_rows %}<tr><td>{{ r.session.date|date:"j M Y" }}</td><td>{{ r.session.name }}</td><td class="text-end">{{ r.present }}</td><td class="text-end">{{ r.visitors }}</td></tr>{% endfor %}</tbody></table>
+      <p>Average members present: <strong>{{ attendance_average }}</strong> over {{ sessions_counted }} approved meeting{{ sessions_counted|pluralize }}.</p>
+    {% else %}<p class="text-muted">No approved attendance registers in this quarter.</p>{% endif %}
+    {% if sessions_waiting %}<p class="small text-warning-emphasis no-print">{{ sessions_waiting }} register{{ sessions_waiting|pluralize }} in this quarter {{ sessions_waiting|pluralize:"is,are" }} not approved yet and not counted.</p>{% endif %}
+
+    <p class="small text-muted mt-4 mb-0">Members who became inactive or deceased are not dated in the system, so only today's active total is shown. Prepared {% now "j F Y" %}.</p>
+  </div></div>
+{% endblock %}

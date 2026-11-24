@@ -36,6 +36,8 @@ INSTALLED_APPS = [
     'finance',
     'attendance',
     'communications',
+    'reports',
+    'audit',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -50,6 +52,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'audit.current.CurrentRequestMiddleware',
+    'accounts.middleware.ForcePasswordChangeMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -132,11 +136,26 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# By default emails are only PRINTED in the VS Code terminal, nothing is really sent.
+# To send real email, set these environment variables (never write the password into this file), e.g. for Gmail:
+#   EMAIL_HOST=smtp.gmail.com   EMAIL_HOST_USER=you@gmail.com   EMAIL_HOST_PASSWORD=<app password>
+# As soon as EMAIL_HOST is set, real SMTP sending (with TLS on port 587) is used.
+import os  # noqa: E402
+
+if os.environ.get('EMAIL_HOST'):
+    MAILERS = {'default': {
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': os.environ['EMAIL_HOST'],
+            'port': int(os.environ.get('EMAIL_PORT', '587')),
+            'username': os.environ.get('EMAIL_HOST_USER', ''),
+            'password': os.environ.get('EMAIL_HOST_PASSWORD', ''),
+            'use_tls': os.environ.get('EMAIL_USE_TLS', '1') == '1',
+        },
+    }}
+else:
+    MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.console.EmailBackend'}}
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL') or os.environ.get('EMAIL_HOST_USER') or 'noreply@seraphim-church.local'
 
 # --- Custom user model (must be set before the first migration) ---
 AUTH_USER_MODEL = 'accounts.User'
@@ -156,3 +175,9 @@ SMS_BACKEND = os.environ.get('SMS_BACKEND', 'console')                    # 'con
 AFRICASTALKING_USERNAME = os.environ.get('AFRICASTALKING_USERNAME', 'sandbox')
 AFRICASTALKING_API_KEY = os.environ.get('AFRICASTALKING_API_KEY', '')
 AFRICASTALKING_SENDER_ID = os.environ.get('AFRICASTALKING_SENDER_ID', '')
+
+
+# A password-reset link stops working after 2 hours, and after it has been used once
+PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
+# How many "Forgot password" requests one computer may make per hour
+PASSWORD_RESET_MAX_PER_HOUR = int(os.environ.get('PASSWORD_RESET_MAX_PER_HOUR', '5'))

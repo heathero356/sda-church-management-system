@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include 'partials/theme.html' with mode='photo' %}
+<style>
+  .login-card { border-radius: 28px; border: 0; box-shadow: 0 10px 30px rgba(27,47,82,.12); }
+  .login-card h1 { color: var(--deep); }
+</style>
+<div class="container min-vh-100 d-flex align-items-center justify-content-center py-4">
+  <div class="card login-card" style="max-width: 460px; width: 100%;">
+    <div class="card-body p-4 p-md-5">
+      <div class="text-center mb-3">{% include 'partials/logo.html' with size=72 %}</div>
+      {% block card %}{% endblock %}
+      <div class="text-center mt-3"><a href="{% url 'login' %}" class="small text-decoration-none" style="color: var(--brand);">&larr; Back to sign in</a></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

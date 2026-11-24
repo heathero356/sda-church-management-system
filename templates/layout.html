@@ -24,6 +24,7 @@
         <a class="text-white text-decoration-none" href="{% url 'my_giving' %}">My giving</a>
         <a class="text-white text-decoration-none" href="{% url 'my_profile' %}">My profile</a>
       {% endif %}
+      <a class="text-white text-decoration-none small" href="{% url 'password_change' %}">Change password</a>
       <span class="badge bg-light text-dark">{{ user.get_role_display }}</span>
       <span class="text-white d-none d-sm-inline">{{ user.get_full_name|default:user.username }}</span>
       <form method="post" action="{% url 'logout' %}" class="m-0">

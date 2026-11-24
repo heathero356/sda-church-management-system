@@ -1,0 +1,39 @@
+{% extends 'layout.html' %}
+{% block title %}User accounts | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">User accounts</h1>
+    <div class="d-flex gap-2">
+      <a href="{% url 'admin:accounts_user_add' %}" class="btn btn-primary">+ Create a user</a>
+      <a href="{% url 'dashboard_admin' %}" class="btn btn-outline-secondary">&larr; Dashboard</a>
+    </div>
+  </div>
+  <p class="text-muted">People can reset their own password with "Forgot your password?" if their account has an email. For anyone without one, press Reset to give them a temporary password (shown once, pass it on in person). Switching an account off stops it signing in; nothing is deleted.</p>
+
+  <form class="row g-2 mb-3" method="get">
+    <div class="col-md-5"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Search username or name"></div>
+    <div class="col-md-3"><select name="role" class="form-select"><option value="">All roles</option>{% for value, label in roles %}<option value="{{ value }}" {% if role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div class="col-auto"><button class="btn btn-outline-primary">Filter</button></div>
+  </form>
+
+  <div class="card shadow-sm border-0"><div class="card-body p-4">
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Username</th><th>Role &amp; access</th><th>Email</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody>{% for row in rows %}{% with a=row.a %}<tr>
+        <td>{{ a.username }}<div class="small text-muted">{{ a.get_full_name }}</div>
+          {% if not a.is_active %}<span class="badge bg-secondary">Switched off</span>{% endif %}
+          {% if a.must_change_password %}<span class="badge bg-warning text-dark">Must change password</span>{% endif %}
+          {% if row.unlinked %}<span class="badge bg-info text-dark">No member record</span>{% endif %}</td>
+        <td><strong>{{ a.get_role_display }}</strong><div class="small text-muted">{{ row.access|join:", " }}</div></td>
+        <td class="small">{% if row.has_email %}{{ a.email }}{% else %}<span class="text-danger">None, cannot self-reset</span>{% endif %}</td>
+        <td class="small text-muted">{{ a.last_login|date:"j M Y, g:i A"|default:"Never" }}</td>
+        <td class="text-end text-nowrap">
+          <form method="post" action="{% url 'reset_password' a.pk %}" class="d-inline" onsubmit="return confirm('Reset the password for {{ a.username|escapejs }}?');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Reset</button></form>
+          {% if a.pk != user.pk %}<form method="post" action="{% url 'toggle_active' a.pk %}" class="d-inline" onsubmit="return confirm('{% if a.is_active %}Switch off{% else %}Switch on{% endif %} {{ a.username|escapejs }}?');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% if a.is_active %}Switch off{% else %}Switch on{% endif %}</button></form>{% endif %}
+          <a href="{% url 'admin:accounts_user_change' a.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+        </td>
+      </tr>{% endwith %}{% empty %}<tr><td colspan="5" class="text-center text-muted py-4">No accounts match.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div></div>
+{% endblock %}

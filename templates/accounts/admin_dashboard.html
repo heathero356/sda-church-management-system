@@ -1,0 +1,93 @@
+{% extends 'layout.html' %}
+{% block title %}Administrator Dashboard | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <h1 class="h3 mb-1">Administrator Dashboard</h1>
+  <p class="text-muted mb-3">Manage who can sign in, what each role can open, and the church's details. Member and giving records are not shown here.</p>
+
+  <div class="mb-4">
+    <span class="text-muted small me-2">View other dashboards:</span>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard_member' %}">Member</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard_clerk' %}">Clerk</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard_treasurer' %}">Treasurer</a>
+    <a class="btn btn-sm btn-outline-secondary" href="{% url 'dashboard_pastor' %}">Pastor / Elder</a>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a href="{% url 'admin:accounts_user_add' %}" class="btn btn-primary">+ Create a user</a>
+    <a href="{% url 'user_list' %}" class="btn btn-outline-primary">All accounts &amp; password resets</a>
+    <a href="{% url 'audit_log' %}" class="btn btn-outline-primary">Audit log</a>
+    <a href="{% url 'church_details_edit' %}" class="btn btn-outline-primary">Church details</a>
+    <a href="{% url 'admin:index' %}" class="btn btn-outline-secondary">Advanced admin</a>
+  </div>
+
+  <h2 class="h5">Accounts</h2>
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="card shadow-sm border-0 h-100"><div class="card-body"><div class="display-6">{{ stats.total }}</div><div class="text-muted small">Total accounts</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card shadow-sm border-0 h-100"><div class="card-body"><div class="display-6">{{ stats.active }}</div><div class="text-muted small">Active (can sign in)</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card shadow-sm border-0 h-100"><div class="card-body"><div class="display-6">{{ stats.inactive }}</div><div class="text-muted small">Switched off</div></div></div></div>
+    <div class="col-6 col-md-3"><div class="card shadow-sm border-0 h-100"><div class="card-body"><div class="display-6">{{ stats.failed_24h }}</div><div class="text-muted small">Failed sign-ins, last 24 h</div></div></div></div>
+  </div>
+
+  {% if stats.no_email or stats.unlinked_members or stats.must_change or stats.never_signed_in %}
+  <div class="card shadow-sm border-0 mb-4"><div class="card-body">
+    <h2 class="h5">Needs attention</h2>
+    <ul class="mb-0">
+      {% if stats.no_email %}<li><strong>{{ stats.no_email }}</strong> active account{{ stats.no_email|pluralize }} with no email, so they cannot use "Forgot your password?". <a href="{% url 'user_list' %}">Review</a></li>{% endif %}
+      {% if stats.unlinked_members %}<li><strong>{{ stats.unlinked_members }}</strong> Member login{{ stats.unlinked_members|pluralize }} not linked to a member record. The Clerk links them (Member Records &rarr; Edit &rarr; Login account).</li>{% endif %}
+      {% if stats.must_change %}<li><strong>{{ stats.must_change }}</strong> account{{ stats.must_change|pluralize }} waiting to choose a new password after a reset.</li>{% endif %}
+      {% if stats.never_signed_in %}<li><strong>{{ stats.never_signed_in }}</strong> active account{{ stats.never_signed_in|pluralize }} have never signed in.</li>{% endif %}
+    </ul>
+  </div></div>
+  {% endif %}
+
+  <h2 class="h5">Roles and what each can access</h2>
+  <div class="card shadow-sm border-0 mb-4"><div class="card-body">
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Role</th><th class="text-center">Accounts</th><th>Can open</th></tr></thead>
+      <tbody>{% for r in stats.roles %}<tr>
+        <td class="fw-semibold text-nowrap">{{ r.label }}</td>
+        <td class="text-center"><a href="{% url 'user_list' %}?role={{ r.code }}">{{ r.total }}</a>{% if r.total != r.active %}<div class="small text-muted">{{ r.active }} active</div>{% endif %}</td>
+        <td class="small">{{ r.access|join:" &middot; " }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </div></div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-6"><div class="card shadow-sm border-0 h-100"><div class="card-body">
+      <h2 class="h5">Recent sign-ins</h2>
+      {% for a in stats.recent_logins %}
+        <div class="d-flex justify-content-between border-bottom py-1"><span>{{ a.username }} <span class="text-muted small">{{ a.get_role_display }}</span></span><span class="small text-muted">{{ a.last_login|date:"j M, g:i A" }}</span></div>
+      {% empty %}<p class="text-muted mb-0">Nobody has signed in yet.</p>{% endfor %}
+    </div></div></div>
+    <div class="col-lg-6"><div class="card shadow-sm border-0 h-100"><div class="card-body">
+      <div class="d-flex justify-content-between"><h2 class="h5">Recent activity</h2><a href="{% url 'audit_log' %}" class="small">Full log</a></div>
+      {% for e in stats.recent_activity %}
+        <div class="d-flex justify-content-between border-bottom py-1 small"><span>{{ e.username|default:"system" }} &middot; {{ e.action }} {{ e.target_type }} {{ e.target_label }}</span><span class="text-muted text-nowrap ms-2">{{ e.created_at|date:"j M, g:i A" }}</span></div>
+      {% empty %}<p class="text-muted mb-0">Nothing recorded yet.</p>{% endfor %}
+    </div></div></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7"><div class="card shadow-sm border-0 h-100"><div class="card-body">
+      <div class="d-flex justify-content-between"><h2 class="h5">Church details</h2><a href="{% url 'church_details_edit' %}" class="btn btn-sm btn-primary">Edit</a></div>
+      {% if not church_saved %}<div class="alert alert-info py-2 small">Showing the starting values from the settings file. Press Edit and Save once to keep them in the system.</div>{% endif %}
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Name</dt><dd class="col-sm-8">{{ church.name }}</dd>
+        <dt class="col-sm-4">Address</dt><dd class="col-sm-8">{{ church.contact.address|default:"Not set" }}</dd>
+        <dt class="col-sm-4">Phone</dt><dd class="col-sm-8">{{ church.contact.phone|default:"Not set" }}</dd>
+        <dt class="col-sm-4">Email</dt><dd class="col-sm-8">{{ church.contact.email|default:"Not set" }}</dd>
+        <dt class="col-sm-4">Services</dt><dd class="col-sm-8">{% for name, when in church.service_times %}{{ name }}: {{ when }}<br>{% empty %}Not set{% endfor %}</dd>
+      </dl>
+    </div></div></div>
+    <div class="col-lg-5"><div class="card shadow-sm border-0 h-100"><div class="card-body">
+      <h2 class="h5">System</h2>
+      <dl class="mb-0 small">
+        <dt>Database</dt><dd>{{ system.database }}</dd>
+        <dt>Email</dt><dd>{{ system.email }}</dd>
+        <dt>SMS</dt><dd>{{ system.sms }}</dd>
+        {% if system.debug %}<dd class="text-warning-emphasis">Debug mode is ON. Turn it off before the system goes live.</dd>{% endif %}
+      </dl>
+    </div></div></div>
+  </div>
+{% endblock %}

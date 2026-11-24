@@ -14,6 +14,8 @@ class User(AbstractUser):
         ADMIN = 'admin', 'Administrator'
 
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.MEMBER)
+    # Set when the Administrator issues a temporary password: the person must choose their own at next sign-in
+    must_change_password = models.BooleanField(default=False)
 
     def __str__(self):
         return f'{self.get_full_name() or self.username} ({self.get_role_display()})'
@@ -37,3 +39,24 @@ class User(AbstractUser):
             return self.member_profile
         except ObjectDoesNotExist:
             return None
+
+
+class ChurchProfile(models.Model):
+    """The church's public details, editable by the Administrator. There is only ever one row.
+
+    Until the Administrator saves this once, the values in churchms/church_details.py are used.
+    """
+
+    name = models.CharField(max_length=120)
+    address = models.CharField(max_length=200, blank=True)
+    phone = models.CharField(max_length=40, blank=True)
+    email = models.EmailField(blank=True)
+    service_times = models.TextField(blank=True, help_text='One per line, like:  Divine Service | Saturday, 11:00 AM')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name

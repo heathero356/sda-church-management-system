@@ -29,7 +29,8 @@ treasurer_only = role_required(Role.TREASURER, admin_allowed=False)
 
 
 def _church_name():
-    return getattr(settings, 'CHURCH_NAME', 'Seventh-day Adventist Church')
+    from accounts.church import church_name
+    return church_name()
 
 
 def _date_or_none(text):

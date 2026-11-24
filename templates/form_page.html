@@ -31,7 +31,7 @@
         </div>
         <div class="mt-4 d-flex gap-2">
           <button type="submit" class="btn btn-primary">{{ submit_label|default:"Save" }}</button>
-          <a href="{% url cancel_url %}" class="btn btn-outline-secondary">Cancel</a>
+          {% if not no_cancel %}<a href="{% url cancel_url %}" class="btn btn-outline-secondary">Cancel</a>{% endif %}
         </div>
       </form>
     </div>
