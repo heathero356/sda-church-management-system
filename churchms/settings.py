@@ -10,22 +10,32 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Private keys and passwords (Gmail, Ping Africa, Daraja ...) live in churchms/secrets_local.py, which is
+# never pushed to GitHub. See secrets_local.example.py. Real environment variables win over the file.
+try:
+    from .secrets_local import SECRETS
+except ModuleNotFoundError:
+    SECRETS = {}
+for _name, _value in SECRETS.items():
+    os.environ.setdefault(_name, str(_value))
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-qc&u^4&6a%@+(*alty)#b8vcjhg%3aqtao%&!&o7e9fmsh)g^@'
+SECRET_KEY = os.environ.get('SECRET_KEY', 'django-insecure-qc&u^4&6a%@+(*alty)#b8vcjhg%3aqtao%&!&o7e9fmsh)g^@')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', '1') == '1'          # set DEBUG=0 when the system goes live
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
 
 
 # Application definition
@@ -38,6 +48,7 @@ INSTALLED_APPS = [
     'communications',
     'reports',
     'audit',
+    'backups',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -104,6 +115,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 10},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -171,7 +183,10 @@ from .church_details import CHURCH_CONTACT, CHURCH_NAME, CHURCH_SERVICE_TIMES  #
 # --- SMS through Africa's Talking. 'console' only prints the text in the terminal (nothing is sent). ---
 # For real sending set these as environment variables, never write the API key into this file.
 import os  # noqa: E402
-SMS_BACKEND = os.environ.get('SMS_BACKEND', 'console')                    # 'console' or 'africastalking'
+SMS_BACKEND = os.environ.get('SMS_BACKEND', 'console')                    # 'console', 'pingafrica' or 'africastalking'
+# Ping Africa (https://bulk.ping.africa): make an API key in its console, then set these as environment variables
+PING_AFRICA_API_KEY = os.environ.get('PING_AFRICA_API_KEY', '')
+PING_AFRICA_SENDER_ID = os.environ.get('PING_AFRICA_SENDER_ID', '')       # up to 11 characters, must be approved
 AFRICASTALKING_USERNAME = os.environ.get('AFRICASTALKING_USERNAME', 'sandbox')
 AFRICASTALKING_API_KEY = os.environ.get('AFRICASTALKING_API_KEY', '')
 AFRICASTALKING_SENDER_ID = os.environ.get('AFRICASTALKING_SENDER_ID', '')
@@ -181,3 +196,44 @@ AFRICASTALKING_SENDER_ID = os.environ.get('AFRICASTALKING_SENDER_ID', '')
 PASSWORD_RESET_TIMEOUT = 2 * 60 * 60
 # How many "Forgot password" requests one computer may make per hour
 PASSWORD_RESET_MAX_PER_HOUR = int(os.environ.get('PASSWORD_RESET_MAX_PER_HOUR', '5'))
+
+# Where backup files are kept (never push this folder to GitHub: it holds personal data)
+BACKUP_DIR = BASE_DIR / 'backups_data'
+
+
+# ------------------------------------------------------------------ Security
+# People are signed out after this many minutes of doing nothing (the clock restarts on every click).
+SESSION_COOKIE_AGE = int(os.environ.get('SESSION_IDLE_MINUTES', '30')) * 60
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+X_FRAME_OPTIONS = 'DENY'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+CSRF_FAILURE_VIEW = 'accounts.views.csrf_failure'
+
+# Wrong passwords: this many in a row locks the account for LOCKOUT_MINUTES (an Administrator can unlock it)
+LOGIN_MAX_FAILURES = int(os.environ.get('LOGIN_MAX_FAILURES', '5'))
+LOGIN_LOCKOUT_MINUTES = int(os.environ.get('LOGIN_LOCKOUT_MINUTES', '15'))
+
+# When DEBUG is off (the live system) cookies travel only over HTTPS and browsers are told to insist on it.
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', '1') == '1'
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+
+# ------------------------------------------------------------------ M-Pesa through Safaricom Daraja
+# All values come from churchms/secrets_local.py (see secrets_local.example.py). Nothing is sent until they are set.
+DARAJA_ENV = os.environ.get('DARAJA_ENV', 'sandbox')                  # 'sandbox' (testing) or 'production'
+DARAJA_CONSUMER_KEY = os.environ.get('DARAJA_CONSUMER_KEY', '')
+DARAJA_CONSUMER_SECRET = os.environ.get('DARAJA_CONSUMER_SECRET', '')
+DARAJA_SHORTCODE = os.environ.get('DARAJA_SHORTCODE', '')             # the church paybill or till number
+DARAJA_PASSKEY = os.environ.get('DARAJA_PASSKEY', '')
+DARAJA_CALLBACK_BASE_URL = os.environ.get('DARAJA_CALLBACK_BASE_URL', '')    # public https address of this site
+DARAJA_CALLBACK_SECRET = os.environ.get('DARAJA_CALLBACK_SECRET', '')        # makes the callback addresses unguessable
+DARAJA_TRANSACTION_TYPE = os.environ.get('DARAJA_TRANSACTION_TYPE', 'CustomerPayBillOnline')   # or CustomerBuyGoodsOnline
+DARAJA_C2B_VERSION = os.environ.get('DARAJA_C2B_VERSION', 'v1')

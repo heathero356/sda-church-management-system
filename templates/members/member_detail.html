@@ -36,7 +36,10 @@
             <dt class="col-sm-4">Date joined church</dt><dd class="col-sm-8">{{ member.joined_date }}</dd>
             <dt class="col-sm-4">Baptism date</dt><dd class="col-sm-8">{{ member.baptism_date|default:"-" }}</dd>
             {% if can_edit %}
-              <dt class="col-sm-4">Login account</dt><dd class="col-sm-8">{{ member.user.username|default:"Not linked" }}</dd>
+              <dt class="col-sm-4">Login account</dt><dd class="col-sm-8">{% if member.user %}{{ member.user.username }}{% else %}Not linked
+                {% if can_create_login %}
+                  <form method="post" action="{% url 'member_create_login' member.pk %}" class="d-inline ms-2" onsubmit="return confirm('Create a login for {{ member.full_name|escapejs }}? A temporary password will be shown once.');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-primary">Create login</button></form>
+                {% endif %}{% endif %}</dd>
             {% endif %}
             <dt class="col-sm-4">Ministries</dt>
             <dd class="col-sm-8">

@@ -18,6 +18,7 @@
     <a href="{% url 'user_list' %}" class="btn btn-outline-primary">All accounts &amp; password resets</a>
     <a href="{% url 'audit_log' %}" class="btn btn-outline-primary">Audit log</a>
     <a href="{% url 'church_details_edit' %}" class="btn btn-outline-primary">Church details</a>
+    <a href="{% url 'backup_home' %}" class="btn btn-outline-primary">Backup &amp; Restore</a>
     <a href="{% url 'admin:index' %}" class="btn btn-outline-secondary">Advanced admin</a>
   </div>
 
@@ -28,6 +29,13 @@
     <div class="col-6 col-md-3"><div class="card shadow-sm border-0 h-100"><div class="card-body"><div class="display-6">{{ stats.inactive }}</div><div class="text-muted small">Switched off</div></div></div></div>
     <div class="col-6 col-md-3"><div class="card shadow-sm border-0 h-100"><div class="card-body"><div class="display-6">{{ stats.failed_24h }}</div><div class="text-muted small">Failed sign-ins, last 24 h</div></div></div></div>
   </div>
+
+  <div class="alert {% if stats.last_backup %}alert-light border{% else %}alert-warning{% endif %} d-flex justify-content-between align-items-center">
+    <span>{% if stats.last_backup %}Last backup: <strong>{{ stats.last_backup|date:"j M Y, g:i A" }}</strong>{% else %}<strong>No backup has been made yet.</strong> Make one so the church data is protected.{% endif %}</span>
+    <a href="{% url 'backup_home' %}" class="btn btn-sm btn-outline-primary">Backup &amp; Restore</a>
+  </div>
+
+  {% if stats.locked %}<div class="alert alert-danger">Locked after too many wrong passwords: <strong>{{ stats.locked|join:", " }}</strong>. <a href="{% url 'user_list' %}">Unlock them</a> if it was a genuine mistake.</div>{% endif %}
 
   {% if stats.no_email or stats.unlinked_members or stats.must_change or stats.never_signed_in %}
   <div class="card shadow-sm border-0 mb-4"><div class="card-body">
@@ -85,7 +93,8 @@
       <dl class="mb-0 small">
         <dt>Database</dt><dd>{{ system.database }}</dd>
         <dt>Email</dt><dd>{{ system.email }}</dd>
-        <dt>SMS</dt><dd>{{ system.sms }}</dd>
+        <dt>SMS</dt><dd>{{ system.sms }}{% if system.sms_balance is not None %}<br>Ping Africa credits left: <strong>{{ system.sms_balance }}</strong>{% endif %}</dd>
+        <dt>M-Pesa (Daraja)</dt><dd>{% if system.daraja.configured %}Connected in <strong>{{ system.daraja.env }}</strong> mode{% else %}Not set up yet (payments are entered or imported by hand){% endif %} &middot; <a href="{% url 'daraja_status' %}">Details</a></dd>
         {% if system.debug %}<dd class="text-warning-emphasis">Debug mode is ON. Turn it off before the system goes live.</dd>{% endif %}
       </dl>
     </div></div></div>

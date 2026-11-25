@@ -5,3 +5,6 @@ db.sqlite3
 .env
 .vscode/s
 churchms/database_local.py
+backups_data/
+churchms/secrets_local.py
+backups_data/

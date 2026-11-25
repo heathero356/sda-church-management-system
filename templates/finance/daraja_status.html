@@ -1,0 +1,33 @@
+{% extends 'layout.html' %}
+{% block title %}M-Pesa (Daraja) | {{ church_name }}{% endblock %}
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">M-Pesa connection (Daraja)</h1>
+    <a href="{% url 'dashboard_admin' %}" class="btn btn-outline-secondary">&larr; Dashboard</a>
+  </div>
+
+  {% if configured %}
+    <div class="alert {% if env == 'production' %}alert-danger{% else %}alert-info{% endif %}">Mode: <strong>{{ env }}</strong>.{% if env == 'sandbox' %} This is Safaricom's test system: no real money moves.{% else %} <strong>Real money is used.</strong>{% endif %}</div>
+    {% if secret_problem %}<div class="alert alert-warning">{{ secret_problem }}</div>{% endif %}
+    <div class="card shadow-sm border-0 mb-3"><div class="card-body p-4">
+      <h2 class="h5">1. Test the connection</h2>
+      <p class="text-muted">Checks that Safaricom accepts the consumer key and secret.</p>
+      <form method="post" action="{% url 'daraja_test' %}">{% csrf_token %}<button class="btn btn-primary">Test connection</button></form>
+    </div></div>
+    <div class="card shadow-sm border-0 mb-3"><div class="card-body p-4">
+      <h2 class="h5">2. Tell Safaricom where to report payments</h2>
+      <p class="text-muted">Registers the two addresses below for the church paybill/till, so payments appear under M-Pesa payments by themselves.</p>
+      <form method="post" action="{% url 'daraja_register' %}">{% csrf_token %}<button class="btn btn-primary">Register addresses</button></form>
+    </div></div>
+    <div class="card shadow-sm border-0"><div class="card-body p-4">
+      <h2 class="h5">Addresses Safaricom calls</h2>
+      <p class="text-muted small">They must be reachable on the internet over https. They contain a secret, so do not share them.</p>
+      {% for name, url in urls.items %}<div class="mb-2"><div class="small text-muted">{{ name }}</div><code class="user-select-all">{{ url }}</code></div>{% endfor %}
+    </div></div>
+  {% else %}
+    <div class="alert alert-warning">M-Pesa through Daraja is not set up yet, so payments are still entered or imported by hand. Missing settings: <strong>{{ missing|join:", " }}</strong>.</div>
+    <div class="card shadow-sm border-0"><div class="card-body p-4">
+      <p class="mb-2">Add them to <code>churchms/secrets_local.py</code> (copy <code>secrets_local.example.py</code>), then restart the server. Get the values by creating an app at <a href="https://developer.safaricom.co.ke" target="_blank" rel="noopener">developer.safaricom.co.ke</a>.</p>
+    </div></div>
+  {% endif %}
+{% endblock %}

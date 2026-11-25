@@ -15,6 +15,7 @@ AUDITED = {
     'members.Transfer': ('Transfer', lambda o: f'#{o.pk}', None),
     'members.Department': ('Department', lambda o: o.name, None),
     'finance.Contribution': ('Giving record', lambda o: o.receipt_number or f'#{o.pk}', 'receipt_number'),
+    'finance.Remittance': ('Remittance', lambda o: f'#{o.pk}', None),
     'finance.Category': ('Giving category', lambda o: o.name, None),
     'finance.MpesaPayment': ('M-Pesa payment', lambda o: o.transaction_code, None),
     'attendance.Session': ('Attendance register', lambda o: f'{o.date:%Y-%m-%d} {o.get_kind_display()}', None),
@@ -49,7 +50,7 @@ def _pre_save(sender, instance, raw=False, **kwargs):
 
 
 def _special_action(label, instance, changed):
-    if label == 'finance.Contribution' and 'is_void' in changed and instance.is_void:
+    if label in ('finance.Contribution', 'finance.Remittance') and 'is_void' in changed and instance.is_void:
         return 'voided'
     if label == 'attendance.Session' and 'finalised' in changed:
         return 'approved' if instance.finalised else 'reopened'

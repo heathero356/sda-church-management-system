@@ -23,12 +23,14 @@
       <tbody>{% for row in rows %}{% with a=row.a %}<tr>
         <td>{{ a.username }}<div class="small text-muted">{{ a.get_full_name }}</div>
           {% if not a.is_active %}<span class="badge bg-secondary">Switched off</span>{% endif %}
+          {% if row.locked %}<span class="badge bg-danger">Locked (wrong passwords)</span>{% endif %}
           {% if a.must_change_password %}<span class="badge bg-warning text-dark">Must change password</span>{% endif %}
           {% if row.unlinked %}<span class="badge bg-info text-dark">No member record</span>{% endif %}</td>
         <td><strong>{{ a.get_role_display }}</strong><div class="small text-muted">{{ row.access|join:", " }}</div></td>
         <td class="small">{% if row.has_email %}{{ a.email }}{% else %}<span class="text-danger">None, cannot self-reset</span>{% endif %}</td>
         <td class="small text-muted">{{ a.last_login|date:"j M Y, g:i A"|default:"Never" }}</td>
         <td class="text-end text-nowrap">
+          {% if row.locked %}<form method="post" action="{% url 'unlock_account' a.pk %}" class="d-inline">{% csrf_token %}<button type="submit" class="btn btn-sm btn-warning">Unlock</button></form>{% endif %}
           <form method="post" action="{% url 'reset_password' a.pk %}" class="d-inline" onsubmit="return confirm('Reset the password for {{ a.username|escapejs }}?');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger">Reset</button></form>
           {% if a.pk != user.pk %}<form method="post" action="{% url 'toggle_active' a.pk %}" class="d-inline" onsubmit="return confirm('{% if a.is_active %}Switch off{% else %}Switch on{% endif %} {{ a.username|escapejs }}?');">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-secondary">{% if a.is_active %}Switch off{% else %}Switch on{% endif %}</button></form>{% endif %}
           <a href="{% url 'admin:accounts_user_change' a.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>

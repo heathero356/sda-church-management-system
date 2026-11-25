@@ -1,0 +1,34 @@
+{% extends 'layout.html' %}
+{% block title %}Reconciliation | {{ church_name }}{% endblock %}
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Reconciliation</h1>
+    <a href="{% url 'finance_home' %}" class="btn btn-outline-secondary">&larr; Finance</a>
+  </div>
+  {% include 'finance/_period.html' %}
+  {% if balanced %}<div class="alert alert-success">Everything agrees for {{ start|date:"j M Y" }} to {{ end|date:"j M Y" }}: every M-Pesa payment is matched to a giving record of the same amount.</div>
+  {% else %}<div class="alert alert-warning">Some items below need your attention.</div>{% endif %}
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="card shadow-sm border-0 h-100"><div class="card-body"><div class="text-muted small">M-Pesa received ({{ received_n }})</div><div class="h4 mb-0">KES {{ received|floatformat:"2g" }}</div></div></div></div>
+    <div class="col-md-4"><div class="card shadow-sm border-0 h-100"><div class="card-body"><div class="text-muted small">Matched to members ({{ matched_n }})</div><div class="h4 mb-0">KES {{ matched_total|floatformat:"2g" }}</div></div></div></div>
+    <div class="col-md-4"><div class="card shadow-sm border-0 h-100"><div class="card-body"><div class="text-muted small">Not matched yet</div><div class="h4 mb-0">KES {{ unmatched_total|floatformat:"2g" }}</div></div></div></div>
+  </div>
+
+  {% if unmatched %}<div class="card shadow-sm border-0 mb-3"><div class="card-body"><h2 class="h5">M-Pesa payments not matched</h2>
+    {% for p in unmatched %}<div class="d-flex justify-content-between border-bottom py-1"><span>{{ p.transaction_code }} &middot; {{ p.paid_at|date:"j M" }} &middot; {{ p.payer_name|default:p.phone }}</span><span>KES {{ p.amount|floatformat:"2g" }} <a href="{% url 'mpesa_match' p.pk %}" class="btn btn-sm btn-warning ms-2">Match</a></span></div>{% endfor %}
+  </div></div>{% endif %}
+
+  {% if mismatched %}<div class="card shadow-sm border-0 mb-3"><div class="card-body"><h2 class="h5">Matched, but the amounts differ or the record was voided</h2>
+    {% for p in mismatched %}<div class="d-flex justify-content-between border-bottom py-1"><span>{{ p.transaction_code }}: payment KES {{ p.amount|floatformat:"2g" }}</span><span>{% if p.contribution %}{% if p.contribution.is_void %}record voided{% else %}record KES {{ p.contribution.amount|floatformat:"2g" }}{% endif %} <a href="{% url 'contribution_detail' p.contribution.pk %}">{{ p.contribution.receipt_number }}</a>{% endif %}</span></div>{% endfor %}
+  </div></div>{% endif %}
+
+  {% if no_payment %}<div class="card shadow-sm border-0 mb-3"><div class="card-body"><h2 class="h5">M-Pesa giving records with no payment behind them</h2>
+    {% for c in no_payment %}<div class="d-flex justify-content-between border-bottom py-1"><a href="{% url 'contribution_detail' c.pk %}">{{ c.receipt_number }} &middot; {{ c.member.full_name }}</a><span>KES {{ c.amount|floatformat:"2g" }}</span></div>{% endfor %}
+  </div></div>{% endif %}
+
+  <div class="card shadow-sm border-0"><div class="card-body"><h2 class="h5">Cash received by day <span class="text-muted fs-6">(for counting and banking: KES {{ cash_total|floatformat:"2g" }})</span></h2>
+    {% for d in cash_days %}<div class="d-flex justify-content-between border-bottom py-1"><span>{{ d.date_given|date:"D j M Y" }} <span class="text-muted small">({{ d.n }} record{{ d.n|pluralize }})</span></span><strong>KES {{ d.total|floatformat:"2g" }}</strong></div>
+    {% empty %}<p class="text-muted mb-0">No cash recorded in this period.</p>{% endfor %}
+  </div></div>
+{% endblock %}

@@ -290,6 +290,64 @@ class SmsBackendTests(TestCase):
             self.assertFalse(sms.send_sms('+254711000001', 'Hi')[0])
 
 
+class PingAfricaTests(TestCase):
+    def reply(self, **extra):
+        data = {'success': True, 'message': {'id': 'm-1', 'status': 'sent', 'recipient': '+254711000001', 'parts': 1},
+                'credits_charged': 0.2, 'new_balance': 10, 'transaction_reference': 'T1'}
+        data.update(extra)
+        return FakeResponse(data)
+
+    @override_settings(SMS_BACKEND='pingafrica', PING_AFRICA_API_KEY='')
+    def test_missing_key_is_reported(self):
+        ok, detail = sms.send_sms('+254711000001', 'Hi')
+        self.assertFalse(ok)
+        self.assertIn('not set up', detail)
+
+    @override_settings(SMS_BACKEND='pingafrica', PING_AFRICA_API_KEY='tok123', PING_AFRICA_SENDER_ID='SERAPHIMCHURCH')
+    def test_request_matches_the_ping_africa_api(self):
+        with mock.patch('communications.sms.urllib.request.urlopen', return_value=self.reply()) as net:
+            ok, detail = sms.send_sms('+254711000001', 'Hello church')
+        self.assertTrue(ok)
+        self.assertIn('m-1', detail)
+        request = net.call_args[0][0]
+        self.assertEqual(request.full_url, 'https://bulk.ping.africa/api/sms/send')
+        self.assertEqual(request.get_method(), 'POST')
+        self.assertEqual(request.get_header('Authorization'), 'Bearer tok123')
+        body = json.loads(request.data.decode())
+        self.assertEqual(body, {'recipient': '+254711000001', 'message': 'Hello church', 'sender_id': 'SERAPHIMCHU'})
+
+    @override_settings(SMS_BACKEND='pingafrica', PING_AFRICA_API_KEY='k')
+    def test_no_sender_id_means_the_default_one_is_used(self):
+        with mock.patch('communications.sms.urllib.request.urlopen', return_value=self.reply()) as net:
+            sms.send_sms('+254711000001', 'Hi')
+        self.assertNotIn('sender_id', json.loads(net.call_args[0][0].data.decode()))
+
+    @override_settings(SMS_BACKEND='pingafrica', PING_AFRICA_API_KEY='k')
+    def test_errors_give_a_plain_reason_and_never_raise(self):
+        for code, words in ((401, 'key'), (402, 'credits'), (422, 'not accepted'), (429, 'too many')):
+            error = urllib.error.HTTPError('u', code, 'x', {}, None)
+            with mock.patch('communications.sms.urllib.request.urlopen', side_effect=error):
+                ok, detail = sms.send_sms('+254711000001', 'Hi')
+            self.assertFalse(ok)
+            self.assertIn(words, detail)
+        for error in (urllib.error.URLError('down'), TimeoutError()):
+            with mock.patch('communications.sms.urllib.request.urlopen', side_effect=error):
+                self.assertFalse(sms.send_sms('+254711000001', 'Hi')[0])
+        with mock.patch('communications.sms.urllib.request.urlopen', return_value=self.reply(success=False)):
+            self.assertFalse(sms.send_sms('+254711000001', 'Hi')[0])
+
+    @override_settings(SMS_BACKEND='pingafrica', PING_AFRICA_API_KEY='k')
+    def test_balance(self):
+        with mock.patch('communications.sms.urllib.request.urlopen', return_value=FakeResponse({'balance': 106.6})) as net:
+            self.assertEqual(sms.ping_balance(), 106.6)
+        self.assertTrue(net.call_args[0][0].full_url.endswith('/credits/balance'))
+        with mock.patch('communications.sms.urllib.request.urlopen', side_effect=urllib.error.URLError('down')):
+            self.assertIsNone(sms.ping_balance())
+
+    def test_balance_is_none_when_not_using_ping_africa(self):
+        self.assertIsNone(sms.ping_balance())
+
+
 # ---------------------------------------------------------------- events
 
 class EventTests(Base):

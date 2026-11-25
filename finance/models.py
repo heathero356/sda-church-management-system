@@ -112,3 +112,73 @@ class MpesaPayment(models.Model):
 
     def __str__(self):
         return f'{self.transaction_code} ({self.amount})'
+
+
+class Remittance(models.Model):
+    """Money the church sends on, e.g. tithe passed to the Conference. Voided, never deleted."""
+
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='remittances')
+    amount = models.DecimalField(max_digits=12, decimal_places=2,
+                                 validators=[MinValueValidator(Decimal('0.01'))])
+    date_sent = models.DateField(default=timezone.localdate)
+    sent_to = models.CharField(max_length=100, default='Conference')
+    reference = models.CharField(max_length=60, blank=True, help_text='Bank slip or M-Pesa code')
+    notes = models.CharField(max_length=200, blank=True)
+
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                    on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    is_void = models.BooleanField(default=False)
+    void_reason = models.CharField(max_length=200, blank=True)
+    voided_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                  on_delete=models.SET_NULL, related_name='+')
+    voided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-date_sent', '-id']
+
+    def __str__(self):
+        return f'{self.date_sent} {self.category.name} {self.amount} to {self.sent_to}'
+
+    def void(self, user, reason):
+        self.is_void = True
+        self.void_reason = reason
+        self.voided_by = user
+        self.voided_at = timezone.now()
+        self.save(update_fields=['is_void', 'void_reason', 'voided_by', 'voided_at'])
+
+
+class StkRequest(models.Model):
+    """A payment prompt (M-Pesa Express) sent to a member's phone, and what became of it."""
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'Waiting for the member'
+        PAID = 'paid', 'Paid'
+        FAILED = 'failed', 'Failed'
+        CANCELLED = 'cancelled', 'Cancelled by the member'
+
+    member = models.ForeignKey(Member, on_delete=models.PROTECT, related_name='stk_requests')
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name='+')
+    amount = models.PositiveIntegerField()
+    phone = models.CharField(max_length=15)
+    checkout_request_id = models.CharField(max_length=80, unique=True)
+    merchant_request_id = models.CharField(max_length=80, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    result_desc = models.CharField(max_length=200, blank=True)
+    mpesa_receipt = models.CharField(max_length=20, blank=True)
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                     on_delete=models.SET_NULL, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.member.full_name} KES {self.amount} ({self.get_status_display()})'
+
+    @property
+    def looks_expired(self):
+        """No answer after 3 minutes: the prompt has probably timed out on the phone."""
+        return self.status == self.Status.PENDING and timezone.now() - self.created_at > timezone.timedelta(minutes=3)

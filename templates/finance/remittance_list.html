@@ -1,0 +1,24 @@
+{% extends 'layout.html' %}
+{% block title %}Remittances | {{ church_name }}{% endblock %}
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Remittances</h1>
+    <div class="d-flex gap-2">
+      <a href="{% url 'remittance_create' %}" class="btn btn-primary">+ Record remittance</a>
+      <a href="{% url 'finance_home' %}" class="btn btn-outline-secondary">&larr; Finance</a>
+    </div>
+  </div>
+  {% include 'finance/_period.html' %}
+  <p class="text-muted">Total sent in this period: <strong>KES {{ total|floatformat:"2g" }}</strong></p>
+  <div class="card shadow-sm border-0"><div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>Date</th><th>Category</th><th>Sent to</th><th>Reference</th><th class="text-end">Amount (KES)</th><th></th></tr></thead>
+      <tbody>{% for r in items %}<tr {% if r.is_void %}class="text-muted"{% endif %}>
+        <td>{{ r.date_sent }}</td><td>{{ r.category.name }}</td><td>{{ r.sent_to }}</td><td>{{ r.reference }}</td>
+        <td class="text-end">{% if r.is_void %}<s>{{ r.amount|floatformat:"2g" }}</s>{% else %}{{ r.amount|floatformat:"2g" }}{% endif %}</td>
+        <td class="text-end">{% if r.is_void %}<span class="badge bg-danger" title="{{ r.void_reason }}">Voided</span>{% else %}
+          <form method="post" action="{% url 'remittance_void' r.pk %}" class="d-flex gap-1" onsubmit="return confirm('Void this remittance?');">{% csrf_token %}
+            <input name="reason" class="form-control form-control-sm" placeholder="Reason" required><button class="btn btn-sm btn-outline-danger">Void</button></form>{% endif %}</td>
+      </tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No remittances in this period.</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+{% endblock %}

@@ -12,6 +12,7 @@ urlpatterns = [
     path('transfers/<int:pk>/letter/', views.transfer_letter, name='transfer_letter'),
     path('<int:pk>/', views.member_detail, name='member_detail'),
     path('<int:pk>/edit/', views.member_edit, name='member_edit'),
+    path('<int:pk>/create-login/', views.member_create_login, name='member_create_login'),
     path('<int:pk>/status/', views.member_status, name='member_status'),
     path('<int:pk>/transfer-out/', views.member_transfer_out, name='member_transfer_out'),
 ]

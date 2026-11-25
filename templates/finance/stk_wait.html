@@ -1,0 +1,22 @@
+{% extends 'layout.html' %}
+{% block title %}Payment | {{ church_name }}{% endblock %}
+{% block page %}
+  {% if refresh %}<meta http-equiv="refresh" content="4">{% endif %}
+  <h1 class="h3 mb-3">M-Pesa payment</h1>
+  <div class="card shadow-sm border-0" style="max-width: 560px;"><div class="card-body p-4">
+    <p class="text-muted mb-1">KES {{ stk.amount }} &middot; {{ stk.category.name }} &middot; {{ stk.member.full_name }}</p>
+    {% if stk.status == 'paid' %}
+      <div class="alert alert-success mt-3">Paid. Thank you! M-Pesa code <strong>{{ stk.mpesa_receipt }}</strong>.</div>
+    {% elif stk.status == 'pending' and not stk.looks_expired %}
+      <div class="alert alert-info mt-3">A prompt has been sent to <strong>{{ stk.phone }}</strong>. Enter your M-Pesa PIN on the phone. This page updates by itself.</div>
+    {% elif stk.status == 'pending' %}
+      <div class="alert alert-warning mt-3">No answer yet. The prompt may have timed out on the phone. If you did pay, it will still appear in your giving history.</div>
+    {% elif stk.status == 'cancelled' %}
+      <div class="alert alert-secondary mt-3">The prompt was cancelled on the phone. Nothing was charged.</div>
+    {% else %}
+      <div class="alert alert-danger mt-3">The payment did not go through{% if stk.result_desc %}: {{ stk.result_desc }}{% endif %}. Nothing was recorded.</div>
+    {% endif %}
+    {% if mine %}<a href="{% url 'my_giving' %}" class="btn btn-outline-secondary">My giving</a>
+    {% else %}<a href="{% url 'prompt_list' %}" class="btn btn-outline-secondary">All prompts</a>{% endif %}
+  </div></div>
+{% endblock %}

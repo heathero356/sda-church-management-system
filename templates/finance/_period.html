@@ -1,0 +1,5 @@
+<form method="get" class="row g-2 align-items-end mb-3 d-print-none">
+  <div class="col-auto"><label class="form-label small mb-0">From</label><input type="date" name="from" value="{{ start|date:'Y-m-d' }}" class="form-control"></div>
+  <div class="col-auto"><label class="form-label small mb-0">To</label><input type="date" name="to" value="{{ end|date:'Y-m-d' }}" class="form-control"></div>
+  <div class="col-auto"><button class="btn btn-outline-primary">Show</button></div>
+</form>

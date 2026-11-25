@@ -5,7 +5,7 @@ from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
-    path('login/', auth_views.LoginView.as_view(redirect_authenticated_user=True), name='login'),
+    path('login/', views.SecureLoginView.as_view(), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('password/change/', views.ChangePasswordView.as_view(), name='password_change'),
     # Forgot-your-password (self-service, by email link)
@@ -15,6 +15,7 @@ urlpatterns = [
     path('password/reset/complete/', views.ResetPasswordCompleteView.as_view(), name='password_reset_complete'),
 
     path('users/', views.user_list, name='user_list'),
+    path('users/<int:pk>/unlock/', views.unlock_account, name='unlock_account'),
     path('users/<int:pk>/toggle-active/', views.toggle_active, name='toggle_active'),
     path('church-details/', views.church_details_edit, name='church_details_edit'),
     path('users/<int:pk>/reset-password/', views.reset_password, name='reset_password'),

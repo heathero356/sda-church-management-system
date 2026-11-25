@@ -5,7 +5,7 @@ from django.utils import timezone
 
 from members.models import Member
 
-from .models import Category, Contribution, MpesaPayment
+from .models import Category, Contribution, MpesaPayment, Remittance
 
 
 def _style(form):
@@ -96,3 +96,26 @@ class MatchForm(forms.Form):
         self.fields['member'].queryset = _possible_givers()
         self.fields['category'].queryset = Category.objects.filter(is_active=True)
         _style(self)
+
+
+class RemittanceForm(forms.ModelForm):
+    class Meta:
+        model = Remittance
+        fields = ['category', 'amount', 'date_sent', 'sent_to', 'reference', 'notes']
+        widgets = {
+            'date_sent': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'amount': forms.NumberInput(attrs={'step': '0.01', 'min': '0.01'}),
+        }
+        labels = {'amount': 'Amount (KES)', 'date_sent': 'Date sent', 'sent_to': 'Sent to',
+                  'reference': 'Reference (optional)', 'notes': 'Notes (optional)'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].queryset = Category.objects.filter(is_active=True)
+        _style(self)
+
+    def clean_date_sent(self):
+        date = self.cleaned_data['date_sent']
+        if date > timezone.localdate():
+            raise forms.ValidationError('The date cannot be in the future.')
+        return date

@@ -1,0 +1,14 @@
+{% extends 'layout.html' %}
+{% block title %}Member statements | {{ church_name }}{% endblock %}
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Member statements</h1>
+    <a href="{% url 'finance_home' %}" class="btn btn-outline-secondary">&larr; Finance</a>
+  </div>
+  <form method="get" class="row g-2 mb-3"><div class="col-md-6"><input type="search" name="q" value="{{ q }}" class="form-control" placeholder="Name or member number" autofocus></div><div class="col-auto"><button class="btn btn-primary">Search</button></div></form>
+  {% if q %}<div class="card shadow-sm border-0"><div class="card-body">
+    {% for m in found %}<div class="d-flex justify-content-between align-items-center border-bottom py-2"><span>{{ m.full_name }} <span class="text-muted small">{{ m.member_number }}</span></span>
+      <a href="{% url 'member_statement' m.pk %}?year={{ year }}" class="btn btn-sm btn-outline-primary">Statement {{ year }}</a></div>
+    {% empty %}<p class="text-muted mb-0">No member found.</p>{% endfor %}
+  </div></div>{% endif %}
+{% endblock %}

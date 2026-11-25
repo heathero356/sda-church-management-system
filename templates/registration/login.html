@@ -14,7 +14,11 @@
       <h1 class="h3 fw-bold text-center mb-1">Good to see you again!</h1>
       <p class="text-muted text-center mb-4">Sign in to access your church community</p>
 
-      {% if form.errors %}
+      {% if locked %}
+        <div class="alert alert-warning py-2" role="alert">
+          Too many wrong passwords. For your safety this account is locked for {{ lock_minutes }} minutes. Try again later, use &ldquo;Forgot your password?&rdquo;, or ask the church Administrator to unlock it.
+        </div>
+      {% elif form.errors %}
         <div class="alert alert-danger py-2" role="alert">
           Incorrect username or password. Please try again.
         </div>

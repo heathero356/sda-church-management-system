@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.crypto import get_random_string
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
@@ -84,6 +85,8 @@ def member_detail(request, pk):
         'status_form': MemberStatusForm(instance=member) if can_edit else None,
         'transfers': member.transfers.all(),
         'can_transfer_out': can_edit and member.status in (Member.Status.ACTIVE, Member.Status.INACTIVE),
+        'can_create_login': can_edit and member.user_id is None
+                            and member.status in (Member.Status.ACTIVE, Member.Status.INACTIVE),
     })
 
 
@@ -112,6 +115,42 @@ def member_edit(request, pk):
         return redirect('member_detail', pk=member.pk)
     return render(request, 'members/member_form.html', {
         'form': form, 'title': f'Edit {member.full_name}', 'member': member})
+
+
+TEMP_CHARS = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'      # no look-alike characters
+
+
+def _free_username(member):
+    base = (member.member_number or f'{member.first_name}.{member.last_name}').lower().replace(' ', '')[:140]
+    name, counter = base, 1
+    while User.objects.filter(username__iexact=name).exists():
+        counter += 1
+        name = f'{base}{counter}'
+    return name
+
+
+@role_required(*EDIT_ROLES, admin_allowed=False)
+@require_POST
+def member_create_login(request, pk):
+    """Give a member a Member-role login in one click. The Clerk can only ever create Member logins."""
+    from audit.services import record
+    member = get_object_or_404(Member, pk=pk)
+    if member.user_id:
+        messages.error(request, 'This member already has a login.')
+        return redirect('member_detail', pk=member.pk)
+    if member.status not in (Member.Status.ACTIVE, Member.Status.INACTIVE):
+        messages.error(request, 'Only current members can be given a login.')
+        return redirect('member_detail', pk=member.pk)
+    temporary = get_random_string(10, TEMP_CHARS)
+    with transaction.atomic():
+        account = User(username=_free_username(member), first_name=member.first_name, last_name=member.last_name,
+                       email=member.email or '', role=Role.MEMBER, must_change_password=True)
+        account.set_password(temporary)
+        account.save()
+        member.user = account
+        member.save(update_fields=['user'])
+    record('login created', 'Member', member.member_number or f'#{member.pk}', 'Member-role login linked')
+    return render(request, 'members/login_created.html', {'member': member, 'account': account, 'temporary': temporary})
 
 
 @role_required(*EDIT_ROLES, admin_allowed=False)

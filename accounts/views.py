@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.urls import reverse, reverse_lazy
 
 from .church import church_info, format_service_times
+from . import lockout
 from .decorators import role_required
 from .forms import ChurchProfileForm
 from .models import ChurchProfile, User
@@ -31,6 +32,10 @@ def _pages():
                  'url': reverse('my_profile')},
                 {'title': 'My Giving History', 'text': 'See your tithes and offerings.',
                  'url': reverse('my_giving')},
+                {'title': 'Give by M-Pesa', 'text': 'Pay your tithe or offering from your phone.',
+                 'url': reverse('give_online')},
+                {'title': 'My Giving Statement', 'text': 'A printable yearly statement.',
+                 'url': reverse('my_statement')},
                 {'title': 'Announcements', 'text': 'News and notices from the church.',
                  'url': reverse('announcement_list')},
                 {'title': 'Events', 'text': 'Upcoming events and registration.',
@@ -65,11 +70,20 @@ def _pages():
                  'url': reverse('contribution_create')},
                 {'title': 'M-Pesa Payments', 'text': 'Review and match mobile payments.',
                  'url': reverse('mpesa_list')},
+                {'title': 'Payment Prompts', 'text': 'Send an M-Pesa prompt to a member\'s phone.',
+                 'url': reverse('prompt_list')},
                 {'title': 'Giving Records', 'text': 'Search receipts and past giving.',
                  'url': reverse('contribution_list')},
                 {'title': 'Member Directory', 'text': 'Look up members (view only).',
                  'url': reverse('member_list')},
-                {'title': 'Financial Reports', 'text': 'Giving summaries and remittances.', 'url': None},
+                {'title': 'Financial Reports', 'text': 'Giving by category, month and method, with download.',
+                 'url': reverse('finance_report')},
+                {'title': 'Remittances', 'text': 'Record money sent on to the Conference.',
+                 'url': reverse('remittance_list')},
+                {'title': 'Reconciliation', 'text': 'Check M-Pesa payments against giving records.',
+                 'url': reverse('reconciliation')},
+                {'title': 'Member Statements', 'text': 'Printable yearly giving statement for a member.',
+                 'url': reverse('statement_search')},
                 {'title': 'Announcements', 'text': 'News and notices from the church.',
                  'url': reverse('announcement_list')},
                 {'title': 'Events', 'text': 'Upcoming events and registration.',
@@ -100,7 +114,8 @@ def _pages():
                  'url': reverse('event_list')},
                 {'title': 'Sent Messages', 'text': 'Emails and texts sent to members, and whether they arrived.',
                  'url': reverse('message_history')},
-                {'title': 'Financial Summary', 'text': 'High-level view of giving.', 'url': None},
+                {'title': 'Financial Summary', 'text': 'Giving totals by category and month (no names).',
+                 'url': reverse('finance_report')},
             ],
         },
         Role.ADMIN: {
@@ -112,7 +127,10 @@ def _pages():
                 {'title': 'Reset a Password', 'text': 'Give someone a temporary password.',
                  'url': reverse('user_list')},
                 {'title': 'Audit Log', 'text': 'Who did what, and when.', 'url': reverse('audit_log')},
-                {'title': 'Backup & Restore', 'text': 'Protect the church data.', 'url': None},
+                {'title': 'M-Pesa Connection', 'text': 'Connect and test Safaricom Daraja.',
+                 'url': reverse('daraja_status')},
+                {'title': 'Backup & Restore', 'text': 'Save and restore a full copy of the church data.',
+                 'url': reverse('backup_home')},
             ],
         },
     }
@@ -171,6 +189,12 @@ ROLE_ACCESS = {
 }
 
 
+def _last_backup():
+    from backups.services import list_backups
+    found = [b for b in list_backups() if b['kind'] in ('backup', 'uploaded')]
+    return found[0]['made'] if found else None
+
+
 def _admin_stats():
     from django.db.models import Count, Q
     from audit.models import AuditEntry
@@ -194,8 +218,25 @@ def _admin_stats():
         'roles': roles,
         'recent_logins': accounts.filter(last_login__isnull=False).order_by('-last_login')[:6],
         'failed_24h': AuditEntry.objects.filter(action='login failed', created_at__gte=day_ago).count(),
+        'locked': lockout.locked_usernames(accounts.filter(is_active=True).values_list('username', flat=True)),
         'recent_activity': AuditEntry.objects.all()[:8],
+        'last_backup': _last_backup(),
     }
+
+
+def _sms_balance():
+    from communications.sms import ping_balance
+    cached = cache.get('ping_balance')
+    if cached is None:
+        cached = ping_balance()
+        if cached is not None:
+            cache.set('ping_balance', cached, 600)
+    return cached
+
+
+def _daraja_summary():
+    from finance import daraja
+    return {'configured': daraja.is_configured(), 'env': daraja.environment()}
 
 
 def _system_info():
@@ -208,6 +249,8 @@ def _system_info():
         'email_real': backend == 'smtp',
         'sms': 'Real SMS is on' if settings.SMS_BACKEND != 'console' else 'SMS is only printed in the terminal (test mode)',
         'sms_real': settings.SMS_BACKEND != 'console',
+        'sms_balance': _sms_balance(),
+        'daraja': _daraja_summary(),
     }
 
 
@@ -282,7 +325,8 @@ def user_list(request):
     if role in Role.values:
         accounts = accounts.filter(role=role)
     rows = [{'a': a, 'has_email': bool(a.email), 'access': ROLE_ACCESS.get(a.role, []),
-             'unlinked': a.role == Role.MEMBER and a.pk not in linked} for a in accounts]
+             'unlinked': a.role == Role.MEMBER and a.pk not in linked,
+             'locked': lockout.is_locked(a.username)} for a in accounts]
     return render(request, 'accounts/user_list.html', {
         'rows': rows, 'q': query, 'role': role, 'roles': Role.choices})
 
@@ -376,3 +420,38 @@ class ResetPasswordConfirmView(auth_views.PasswordResetConfirmView):
 
 class ResetPasswordCompleteView(auth_views.PasswordResetCompleteView):
     template_name = 'registration/password_reset_complete.html'
+
+
+# ------------------------------------------------------------------ sign-in protection
+
+class SecureLoginView(auth_views.LoginView):
+    """The normal sign-in page, but an account with too many wrong passwords is locked for a while."""
+    redirect_authenticated_user = True
+
+    def post(self, request, *args, **kwargs):
+        from audit.services import record
+        username = request.POST.get('username', '')
+        if lockout.is_locked(username):
+            record('login blocked', 'User account', username.strip()[:120], 'account locked', request=request)
+            form = self.get_form()
+            form.add_error(None, 'locked')
+            context = self.get_context_data(form=form)
+            context['locked'] = True
+            context['lock_minutes'] = settings.LOGIN_LOCKOUT_MINUTES
+            return self.render_to_response(context, status=429)
+        return super().post(request, *args, **kwargs)
+
+
+@admin_only
+@require_POST
+def unlock_account(request, pk):
+    from audit.services import record
+    account = get_object_or_404(User, pk=pk)
+    record('unlocked', 'User account', account.username)
+    messages.success(request, f'{account.username} can sign in again.')
+    return redirect('user_list')
+
+
+def csrf_failure(request, reason=''):
+    """A friendly page instead of Django's bare 403 when a form's security token is missing or old."""
+    return render(request, 'csrf_failure.html', status=403)

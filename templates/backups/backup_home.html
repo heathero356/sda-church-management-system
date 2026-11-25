@@ -1,0 +1,55 @@
+{% extends 'layout.html' %}
+{% block title %}Backup &amp; Restore | {{ church_name }}{% endblock %}
+
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Backup &amp; Restore</h1>
+    <a href="{% url 'dashboard_admin' %}" class="btn btn-outline-secondary">&larr; Dashboard</a>
+  </div>
+
+  <div class="alert alert-warning">
+    A backup holds <strong>all</strong> church records, including members and giving. Keep downloaded copies somewhere private (not in email, a public chat or GitHub). You do not need to open the file to use it.
+  </div>
+
+  <div class="card shadow-sm border-0 mb-4"><div class="card-body p-4">
+    <h2 class="h5">Make a backup now</h2>
+    <p class="text-muted">Saves a copy of everything on the server. Do this before big changes and regularly (for example every week).</p>
+    <form method="post" action="{% url 'backup_create' %}">{% csrf_token %}<button class="btn btn-primary">Back up now</button></form>
+  </div></div>
+
+  <div class="card shadow-sm border-0 mb-4"><div class="card-body p-4">
+    <h2 class="h5">Saved backups</h2>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead class="table-light"><tr><th>File</th><th>Made</th><th>Size</th><th></th></tr></thead>
+      <tbody>{% for b in backups %}<tr>
+        <td>{{ b.name }}{% if b.kind == 'before' %} <span class="badge bg-secondary">safety copy</span>{% elif b.kind == 'uploaded' %} <span class="badge bg-info text-dark">uploaded</span>{% endif %}</td>
+        <td class="small text-muted">{{ b.made|date:"j M Y, g:i A" }}</td>
+        <td class="small">{{ b.size_text }}</td>
+        <td class="text-end text-nowrap">
+          <a href="{% url 'backup_download' b.name %}" class="btn btn-sm btn-outline-primary">Download</a>
+          <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="collapse" data-bs-target="#r{{ forloop.counter }}">Restore&hellip;</button>
+        </td>
+      </tr>
+      <tr class="collapse" id="r{{ forloop.counter }}"><td colspan="4" class="bg-light">
+        <form method="post" action="{% url 'backup_restore' b.name %}" class="row g-2 align-items-end">{% csrf_token %}
+          <div class="col-12"><strong class="text-danger">This replaces ALL current records with this backup.</strong> Anything entered after {{ b.made|date:"j M Y, g:i A" }} is lost. Everyone is signed out. A safety copy of today's data is saved first.</div>
+          <div class="col-md-4"><label class="form-label small mb-0">Type {{ confirm_word }} to confirm</label><input name="confirm" class="form-control" autocomplete="off" required></div>
+          <div class="col-auto"><button class="btn btn-danger">Restore this backup</button></div>
+        </form>
+      </td></tr>
+      {% empty %}<tr><td colspan="4" class="text-center text-muted py-4">No backups yet. Press "Back up now".</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </div></div>
+
+  <div class="card shadow-sm border-0 mb-4"><div class="card-body p-4">
+    <h2 class="h5">Restore from a file on this computer</h2>
+    <p class="text-muted">For a backup you downloaded earlier, or one moved from another computer.</p>
+    <form method="post" action="{% url 'backup_upload_restore' %}" enctype="multipart/form-data" class="row g-2 align-items-end">{% csrf_token %}
+      <div class="col-md-5"><input type="file" name="file" accept=".json" class="form-control" required></div>
+      <div class="col-md-3"><input name="confirm" class="form-control" placeholder="Type {{ confirm_word }}" autocomplete="off" required></div>
+      <div class="col-auto"><button class="btn btn-danger">Restore from file</button></div>
+    </form>
+  </div></div>
+
+  <p class="small text-muted">Backups are stored in <code>{{ folder }}</code> on the server. For automatic backups, a developer can schedule <code>python manage.py backup_db --keep 14</code> to run every night.</p>
+{% endblock %}

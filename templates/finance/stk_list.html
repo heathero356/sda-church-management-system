@@ -1,0 +1,25 @@
+{% extends 'layout.html' %}
+{% block title %}Payment prompts | {{ church_name }}{% endblock %}
+{% block page %}
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">M-Pesa payment prompts</h1>
+    <div class="d-flex gap-2">
+      <a href="{% url 'prompt_member' %}" class="btn btn-primary {% if not configured %}disabled{% endif %}">+ Send a prompt</a>
+      <a href="{% url 'mpesa_list' %}" class="btn btn-outline-secondary">&larr; M-Pesa payments</a>
+    </div>
+  </div>
+  {% if not configured %}<div class="alert alert-warning">M-Pesa (Daraja) is not set up yet. Ask the Administrator to add the Daraja details.</div>{% endif %}
+  <div class="card shadow-sm border-0"><div class="table-responsive"><table class="table align-middle mb-0">
+    <thead class="table-light"><tr><th>When</th><th>Member</th><th>Category</th><th class="text-end">Amount</th><th>Result</th><th></th></tr></thead>
+    <tbody>{% for s in items %}<tr>
+      <td class="small text-muted">{{ s.created_at|date:"j M, g:i A" }}</td>
+      <td>{{ s.member.full_name }}<div class="small text-muted">{{ s.phone }}</div></td>
+      <td>{{ s.category.name }}</td><td class="text-end">{{ s.amount }}</td>
+      <td>{% if s.status == 'paid' %}<span class="badge bg-success">Paid</span> <span class="small">{{ s.mpesa_receipt }}</span>
+        {% elif s.status == 'pending' %}<span class="badge bg-warning text-dark">{% if s.looks_expired %}No answer{% else %}Waiting{% endif %}</span>
+        {% elif s.status == 'cancelled' %}<span class="badge bg-secondary">Cancelled</span>
+        {% else %}<span class="badge bg-danger">Failed</span> <span class="small text-muted">{{ s.result_desc }}</span>{% endif %}</td>
+      <td class="text-end">{% if s.status == 'pending' %}<form method="post" action="{% url 'prompt_check' s.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Check with Safaricom</button></form>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="6" class="text-center text-muted py-4">No prompts sent yet.</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+{% endblock %}

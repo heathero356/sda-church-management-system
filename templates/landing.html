@@ -74,12 +74,9 @@
               <label for="id_password" class="form-label fw-semibold">Password</label>
               <input type="password" name="password" id="id_password" class="form-control form-control-lg" placeholder="Enter your password" autocomplete="current-password" required>
             </div>
-            <div class="text-end mb-3">
-              <a class="small fw-semibold text-decoration-none" style="color: var(--brand);" data-bs-toggle="collapse" href="#forgot" role="button" aria-expanded="false" aria-controls="forgot">Forgot password?</a>
-            </div>
-            <div class="collapse" id="forgot">
-              <div class="alert alert-light border small">Please ask the church Administrator to reset your password for you.</div>
-            </div>
+           <div class="text-end mb-3">
+  <a class="small fw-semibold text-decoration-none" style="color: var(--brand);" href="{% url 'password_reset' %}">Forgot password?</a>
+</div>
             <button type="submit" class="btn btn-brand btn-lg w-100">LOG IN</button>
           </form>
         </div>

@@ -1,0 +1,14 @@
+{% extends 'layout.html' %}
+{% block title %}Login created | {{ church_name }}{% endblock %}
+{% block page %}
+  <div class="card shadow-sm border-0" style="max-width: 560px;"><div class="card-body p-4 text-center">
+    <h1 class="h4">Login created for {{ member.full_name }}</h1>
+    <p class="mb-1">Username</p>
+    <p class="h3"><code>{{ account.username }}</code></p>
+    <p class="mb-1">Temporary password</p>
+    <p class="display-6 my-3"><code>{{ temporary }}</code></p>
+    <p class="text-muted">Write both down and give them to {{ member.first_name }} in person. The password is not shown again, and they will choose their own when they first sign in.
+      {% if account.email %}Because the member record has an email, they can also use &ldquo;Forgot your password?&rdquo; later.{% else %}This member has no email on record. Add one (Edit) so they can reset their own password later.{% endif %}</p>
+    <a href="{% url 'member_detail' member.pk %}" class="btn btn-primary">Done</a>
+  </div></div>
+{% endblock %}

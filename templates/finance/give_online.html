@@ -1,0 +1,18 @@
+{% extends 'layout.html' %}
+{% block title %}Give by M-Pesa | {{ church_name }}{% endblock %}
+{% block page %}
+  <h1 class="h3 mb-1">Give by M-Pesa</h1>
+  <p class="text-muted">{{ member.full_name }} ({{ member.member_number }}). A prompt will appear on your phone asking for your M-Pesa PIN. Your receipt is created automatically once you pay.</p>
+  <div class="card shadow-sm border-0" style="max-width: 560px;"><div class="card-body p-4">
+    <form method="post" novalidate>{% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+      {% for field in form %}
+        <div class="mb-3"><label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>{{ field }}
+          {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+          {% for e in field.errors %}<div class="text-danger small mt-1">{{ e }}</div>{% endfor %}</div>
+      {% endfor %}
+      <button class="btn btn-brand btn-lg">Send the prompt to my phone</button>
+      <a href="{% url 'my_giving' %}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+    </form>
+  </div></div>
+{% endblock %}

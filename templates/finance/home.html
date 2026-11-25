@@ -5,7 +5,12 @@
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 mb-0">Finance summary</h1>
     <div class="d-flex gap-2">
+      <a href="{% url 'finance_report' %}" class="btn btn-outline-primary">Reports</a>
+      <a href="{% url 'remittance_list' %}" class="btn btn-outline-primary">Remittances</a>
+      <a href="{% url 'reconciliation' %}" class="btn btn-outline-primary">Reconcile</a>
+      <a href="{% url 'statement_search' %}" class="btn btn-outline-primary">Statements</a>
       <a href="{% url 'mpesa_list' %}" class="btn btn-outline-primary">M-Pesa payments</a>
+      <a href="{% url 'prompt_list' %}" class="btn btn-outline-primary">Payment prompts</a>
       <a href="{% url 'contribution_create' %}" class="btn btn-primary">+ Record giving</a>
     </div>
   </div>
